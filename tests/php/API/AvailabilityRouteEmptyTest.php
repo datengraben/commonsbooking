@@ -6,6 +6,8 @@ class AvailabilityRouteEmptyTest extends CB_REST_Route_UnitTestCase {
 
 	protected $ENDPOINT = '/commonsbooking/v1/availability';
 
+	protected $SCHEMA = self::COMMONS_API_SCHEMA_DIR . 'commons-api.availability.schema.json';
+
 	public function testsEmptyAvailabilitySuccess() {
 
 		$request = new \WP_REST_Request( 'GET', $this->ENDPOINT );

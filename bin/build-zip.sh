@@ -41,6 +41,12 @@ composer install --no-dev --ignore-platform-reqs
 echo "Syncing files..."
 rsync -rc --exclude-from="$PROJECT_PATH/.distignore" "$PROJECT_PATH/" "$DEST_PATH/" --delete --delete-excluded
 
+# opis/json-schema is a dev dependency (API response validation) and must not be distributed
+if grep -rqi --include=*.php "opis" "$DEST_PATH"; then
+  echo "Error: build contains opis/json-schema code, it has to stay a dev dependency."
+  exit 1
+fi
+
 if [ "$SKIP_ZIP" -eq 1 ]; then
   echo "Build done! (Skipped zip file generation)"
   exit 0

@@ -8,8 +8,6 @@ use RuntimeException;
 
 use CommonsBooking\Repository\ApiShares;
 use CommonsBooking\Settings\Settings;
-use CommonsBooking\Opis\JsonSchema\Validator;
-use CommonsBooking\Opis\JsonSchema\Errors\ErrorFormatter;
 use WP_REST_Controller;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -30,7 +28,7 @@ class BaseRoute extends WP_REST_Controller {
 	const API_KEY_PARAM = 'apikey';
 
 	// prefix of $id used in schemas (currently the URL of the Github repo)
-	const SCHEMA_URL = 'https://github.com/wielebenwir/commons-api/blob/master/';
+	const SCHEMA_URL = SchemaValidator::SCHEMA_URL;
 
 	// the location of the .schema.json files locally
 	const SCHEMA_PATH = COMMONSBOOKING_PLUGIN_DIR . 'includes/commons-api-json-schema/';
@@ -92,51 +90,61 @@ class BaseRoute extends WP_REST_Controller {
 	/**
 	 * Validates data against defined schema.
 	 *
-	 * If WP_DEBUG is enabled, prints schema errors or any exceptions that may occur to error_log.
+	 * Runs only if WP_DEBUG is enabled and opis/json-schema (v2) is loaded, which is
+	 * not the case for the distributed plugin (see TECHNICAL.md). On schema errors it
+	 * prints errors and response, on other problems it logs to error_log. Both end the request.
+	 *
+	 * Fires 'commonsbooking_api_validate_response' in any case, so that other plugins
+	 * can provide their own validation.
 	 *
 	 * @param object $data instance of stdclass or object to validate.
 	 */
 	public function validateData( $data ) {
-		$validator = new Validator();
+		if ( ! WP_DEBUG ) {
+			return;
+		}
 
-		// Opis does not fetch remote $ref targets in getSchemaJson() main schema.
-		// Map schema URLs to local filesystem paths
-		$resolver = $validator->resolver();
-		$resolver->registerPrefix( self::SCHEMA_URL, self::SCHEMA_PATH );
+		/**
+		 * Fires before a CommonsBooking API response is returned (only if WP_DEBUG is enabled).
+		 *
+		 * @param object    $data       Response data.
+		 * @param string    $schemaPath Local path of the json schema of this route.
+		 * @param BaseRoute $route      Route instance.
+		 */
+		do_action( 'commonsbooking_api_validate_response', $data, $this->schemaUrl, $this );
+
+		if ( ! SchemaValidator::isAvailable() ) {
+			return;
+		}
+
+		/**
+		 * Filters whether the response is validated by the built-in opis/json-schema validation.
+		 * Only applied if opis/json-schema (v2) is loaded.
+		 *
+		 * @param bool      $enabled Defaults to true.
+		 * @param BaseRoute $route   Route instance.
+		 */
+		if ( ! apply_filters( 'commonsbooking_api_runtime_validation', true, $this ) ) {
+			return;
+		}
 
 		try {
-			$result = $validator->validate( $data, $this->getSchemaJson() );
-			if ( $result->hasError() ) {
-				if ( WP_DEBUG ) {
-
-					// Get the error
-					$error = $result->error();
-
-					// Create an error formatter
-					$formatter = new ErrorFormatter();
-
-					// Print helper
-					$print = function ( $value ) {
-						echo wp_json_encode( $value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-					};
-
-					$print(
-						array(
-							'errors'    => $formatter->formatOutput( $error, 'basic' ),
-							'response'  => $data,
-						)
-					);
-
-					die;
-				}
+			$errors = SchemaValidator::validate( $data, $this->schemaUrl );
+			if ( $errors !== null ) {
+				echo wp_json_encode(
+					array(
+						'errors'   => $errors,
+						'response' => $data,
+					),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+				);
+				die;
 			}
 		} catch ( Exception $e ) {
 			// phpcs:disable WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			if ( WP_DEBUG ) {
-				error_log( 'Problem while trying to access wp rest endpoint url for schema ' . $this->schemaUrl );
-				error_log( $e );
-				die;
-			}
+			error_log( 'Problem while trying to validate wp rest endpoint response against schema ' . $this->schemaUrl );
+			error_log( $e );
+			die;
 			// phpcs:enable
 		}
 	}
@@ -206,15 +214,13 @@ class BaseRoute extends WP_REST_Controller {
 	}
 
 	/**
-	 * Validates data against schema (when WP_DEBUG) and returns REST response.
+	 * Validates data against schema (when WP_DEBUG and opis/json-schema are available) and returns REST response.
 	 *
 	 * @param object $data The response data to validate and return.
 	 * @return WP_REST_Response
 	 */
 	protected function respond_with_validation( $data ): WP_REST_Response {
-		if ( WP_DEBUG ) {
-			$this->validateData( $data );
-		}
+		$this->validateData( $data );
 		return new WP_REST_Response( $data, 200 );
 	}
 }

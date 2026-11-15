@@ -8,6 +8,8 @@ class ItemsRouteTest extends CB_REST_Route_UnitTestCase {
 
 	protected $ENDPOINT = '/commonsbooking/v1/items';
 
+	protected $SCHEMA = self::COMMONS_API_SCHEMA_DIR . 'commons-api.items.schema.json';
+
 	public function setUp(): void {
 		parent::setUp();
 

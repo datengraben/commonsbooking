@@ -43,7 +43,6 @@
     "geocoder-php/nominatim-provider": "^5.7",
     "php-http/curl-client": "^2.3",
     "nyholm/psr7": "^1.8",
-    "opis/json-schema": "^2.3.0",
     "scssphp/scssphp": "^1.11.1",
     "ext-json": "*",
     "ext-curl": "*",
@@ -68,7 +67,8 @@
     "phpstan/extension-installer": "^1.4",
     "ext-libxml": "*",
     "ext-dom": "*",
-    "phpbench/phpbench": "^1.4"
+    "phpbench/phpbench": "^1.4",
+    "opis/json-schema": "^2.3.0"
   },
   "scripts": {
     "post-install-cmd": [

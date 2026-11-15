@@ -6,6 +6,8 @@ class LocationsRouteTest extends CB_REST_Route_UnitTestCase {
 
 	protected $ENDPOINT = '/commonsbooking/v1/locations';
 
+	protected $SCHEMA = self::COMMONS_API_SCHEMA_DIR . 'commons-api.locations.schema.json';
+
 	public function setUp(): void {
 		parent::setUp();
 		$this->locationId = $this->createLocation( 'Testlocation', 'publish', [] );

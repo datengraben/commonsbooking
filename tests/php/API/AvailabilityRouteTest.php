@@ -8,6 +8,8 @@ class AvailabilityRouteTest extends CB_REST_Route_UnitTestCase {
 
 	protected $ENDPOINT = '/commonsbooking/v1/availability';
 
+	protected $SCHEMA = self::COMMONS_API_SCHEMA_DIR . 'commons-api.availability.schema.json';
+
 	public function setUp(): void {
 		parent::setUp();
 
