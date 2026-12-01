@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "commonsbooking/items",
+	"title": "CommonsBooking Items",
+	"category": "widgets",
+	"icon": "products",
+	"description": "List of bookable items with their availability. Same output as the [cb_items] shortcode.",
+	"keywords": [ "booking", "items", "commons" ],
+	"textdomain": "commonsbooking",
+	"attributes": {
+		"itemId": {
+			"type": "integer",
+			"default": 0
+		},
+		"locationId": {
+			"type": "integer",
+			"default": 0
+		},
+		"categorySlug": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "file:./index.js"
+}

@@ -784,6 +784,9 @@ class Plugin {
 		// register shortcodes
 		add_action( 'init', array( $this, 'registerShortcodes' ) );
 
+		// register blocks
+		add_action( 'init', array( \CommonsBooking\Wordpress\Block\Items::class, 'register' ) );
+
 		// Remove cache items on save.
 		add_action( 'wp_insert_post', array( $this, 'savePostActions' ), 10, 3 );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'addWarmupAjaxToOutput' ) );
