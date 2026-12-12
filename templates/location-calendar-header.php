@@ -8,7 +8,7 @@
 ?>
 <div class="cb-list-info">
 	<h4 class="cb-title cb-location-title">
-		<a href=" <?php echo commonsbooking_sanitizeHTML( get_permalink( $location->ID ) ); ?> ">
+		<a href="<?php echo esc_url( get_permalink( $location->ID ) ); ?>">
 			<?php echo commonsbooking_sanitizeHTML( $location->post_title ); ?>
 		</a>
 	</h4>

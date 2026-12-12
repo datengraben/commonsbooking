@@ -330,6 +330,35 @@ class Calendar {
 	}
 
 	/**
+	 * Translated strings used by the booking calendar to provide accessible names,
+	 * states and screen reader announcements (WCAG 1.3.1, 4.1.2, 4.1.3).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function getAccessibilityStrings(): array {
+		return array(
+			'calendar'        => __( 'Booking calendar', 'commonsbooking' ),
+			'previousMonth'   => __( 'Previous month', 'commonsbooking' ),
+			'nextMonth'       => __( 'Next month', 'commonsbooking' ),
+			'reset'           => __( 'Reset date selection', 'commonsbooking' ),
+			'today'           => __( 'today', 'commonsbooking' ),
+			'selectedStart'   => __( 'selected as pickup date', 'commonsbooking' ),
+			'selectedEnd'     => __( 'selected as return date', 'commonsbooking' ),
+			'inRange'         => __( 'within selected period', 'commonsbooking' ),
+			'booked'          => __( 'booked/blocked', 'commonsbooking' ),
+			'holiday'         => __( 'station closed', 'commonsbooking' ),
+			'locked'          => __( 'not bookable', 'commonsbooking' ),
+			'partiallyBooked' => __( 'partially booked', 'commonsbooking' ),
+			'bookable'        => __( 'bookable', 'commonsbooking' ),
+			// translators: %s is a date
+			'pickupSelected'  => __( 'Pickup date selected: %s. Now select the return date.', 'commonsbooking' ),
+			// translators: %s is a date
+			'returnSelected'  => __( 'Return date selected: %s.', 'commonsbooking' ),
+			'selectionReset'  => __( 'Date selection reset.', 'commonsbooking' ),
+		);
+	}
+
+	/**
 	 * Returns calendar data
 	 *
 	 * @param WP_Post|int|string|CustomPost $item

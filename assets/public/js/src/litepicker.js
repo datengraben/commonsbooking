@@ -8,6 +8,210 @@ document.addEventListener('DOMContentLoaded', function (event) {
         let globalCalendarData = calendarData;
         let globalPickedStartDate = false;
 
+        // Accessibility (WCAG 1.3.1, 4.1.2, 4.1.3): translated strings provided by PHP
+        const a11yText = Object.assign(
+            {
+                calendar: 'Booking calendar',
+                previousMonth: 'Previous month',
+                nextMonth: 'Next month',
+                reset: 'Reset date selection',
+                today: 'today',
+                selectedStart: 'selected as pickup date',
+                selectedEnd: 'selected as return date',
+                inRange: 'within selected period',
+                booked: 'booked or blocked',
+                holiday: 'station closed',
+                locked: 'not bookable',
+                partiallyBooked: 'partially booked',
+                bookable: 'bookable',
+                pickupSelected: 'Pickup date selected: %s. Now select the return date.',
+                returnSelected: 'Return date selected: %s.',
+                selectionReset: 'Date selection reset.',
+            },
+            globalCalendarData['i18n.a11y'] || {},
+        );
+
+        // Writes a message into the polite live region so screen readers announce it
+        const announce = (message) => {
+            const region = document.getElementById('cb-calendar-status');
+            if (!region) return;
+            region.textContent = '';
+            window.setTimeout(() => {
+                region.textContent = message;
+            }, 50);
+        };
+
+        const formatLongDate = (date) => {
+            try {
+                return new Date(date).toLocaleDateString(globalCalendarData['lang'], {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                });
+            } catch (e) {
+                return moment(date).format('dddd, DD.MM.YYYY');
+            }
+        };
+
+        // Adds accessible names and states to the elements rendered by litepicker
+        const annotateCalendar = (pickerElement) => {
+            if (!pickerElement) return;
+            const months = pickerElement.querySelector('.container__months');
+            if (months) {
+                months.setAttribute('role', 'group');
+                months.setAttribute('aria-label', a11yText.calendar);
+            }
+
+            const labelControl = (selector, label) => {
+                pickerElement.querySelectorAll(selector).forEach((el) => {
+                    el.setAttribute('role', 'button');
+                    el.setAttribute('aria-label', label);
+                    el.querySelectorAll('svg, img').forEach((icon) => {
+                        icon.setAttribute('aria-hidden', 'true');
+                        icon.setAttribute('focusable', 'false');
+                    });
+                    // Hidden navigation buttons must not be reachable via keyboard
+                    const hidden = window.getComputedStyle(el).visibility === 'hidden';
+                    if (hidden) {
+                        el.setAttribute('tabindex', '-1');
+                        el.setAttribute('aria-hidden', 'true');
+                    } else {
+                        el.removeAttribute('tabindex');
+                        el.removeAttribute('aria-hidden');
+                    }
+                });
+            };
+            labelControl('.button-previous-month', a11yText.previousMonth);
+            labelControl('.button-next-month', a11yText.nextMonth);
+            labelControl('.reset-button', a11yText.reset);
+
+            // Weekday header abbreviations are presentational; each day carries the full date
+            pickerElement.querySelectorAll('.month-item-weekdays-row').forEach((row) => {
+                row.setAttribute('aria-hidden', 'true');
+            });
+
+            pickerElement.querySelectorAll('.day-item').forEach((day) => {
+                const time = parseInt(day.dataset.time, 10);
+                if (!time) return;
+                const cl = day.classList;
+                const states = [];
+                let unavailable = false;
+
+                if (cl.contains('is-today')) states.push(a11yText.today);
+                if (cl.contains('is-start-date')) states.push(a11yText.selectedStart);
+                if (cl.contains('is-end-date')) states.push(a11yText.selectedEnd);
+                if (cl.contains('is-in-range')) states.push(a11yText.inRange);
+
+                if (cl.contains('is-booked')) {
+                    states.push(a11yText.booked);
+                    unavailable = true;
+                } else if (cl.contains('is-holiday')) {
+                    states.push(a11yText.holiday);
+                    unavailable = true;
+                } else if (cl.contains('is-locked')) {
+                    states.push(a11yText.locked);
+                    unavailable = true;
+                } else if (
+                    cl.contains('is-partially-booked-start') ||
+                    cl.contains('is-partially-booked-end')
+                ) {
+                    states.push(a11yText.partiallyBooked);
+                } else {
+                    states.push(a11yText.bookable);
+                }
+
+                day.setAttribute('role', 'button');
+                day.setAttribute('aria-label', formatLongDate(time) + ', ' + states.join(', '));
+                if (unavailable) {
+                    day.setAttribute('aria-disabled', 'true');
+                } else {
+                    day.removeAttribute('aria-disabled');
+                }
+                if (cl.contains('is-start-date') || cl.contains('is-end-date')) {
+                    day.setAttribute('aria-pressed', 'true');
+                } else {
+                    day.removeAttribute('aria-pressed');
+                }
+                if (cl.contains('is-today')) {
+                    day.setAttribute('aria-current', 'date');
+                }
+            });
+
+            // Keep keyboard focus on the month navigation after litepicker re-renders the DOM
+            if (pendingNavFocus) {
+                const buttons = Array.from(pickerElement.querySelectorAll(pendingNavFocus)).filter(
+                    (el) => el.getAttribute('aria-hidden') !== 'true',
+                );
+                const target =
+                    pendingNavFocus === '.button-next-month'
+                        ? buttons[buttons.length - 1]
+                        : buttons[0];
+                if (target) target.focus();
+            }
+
+            // Keep keyboard focus on the same day after litepicker re-renders the DOM
+            if (focusedDayTime) {
+                const target = pickerElement.querySelector(
+                    '.day-item[data-time="' + focusedDayTime + '"]',
+                );
+                if (target) target.focus();
+            }
+        };
+
+        let focusedDayTime = null;
+        let pendingNavFocus = null;
+        document.addEventListener(
+            'click',
+            (e) => {
+                if (!e.target || !e.target.closest) return;
+                const day = e.target.closest('#litepicker .day-item');
+                if (day && document.activeElement === day) {
+                    focusedDayTime = day.dataset.time;
+                }
+                const nav = e.target.closest(
+                    '#litepicker .button-previous-month, #litepicker .button-next-month',
+                );
+                if (nav && document.activeElement === nav) {
+                    pendingNavFocus = nav.classList.contains('button-next-month')
+                        ? '.button-next-month'
+                        : '.button-previous-month';
+                }
+            },
+            true,
+        );
+        // Forget the element to restore once the user moves focus elsewhere
+        document.addEventListener('focusin', (e) => {
+            const el = e.target;
+            if (pendingNavFocus && !(el.matches && el.matches('#litepicker ' + pendingNavFocus))) {
+                pendingNavFocus = null;
+            }
+            if (
+                focusedDayTime &&
+                !(
+                    el.matches &&
+                    el.matches('#litepicker .day-item[data-time="' + focusedDayTime + '"]')
+                )
+            ) {
+                focusedDayTime = null;
+            }
+        });
+
+        // Activate day items with the space key as well, as expected for role="button"
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== ' ' && e.key !== 'Spacebar') return;
+            const el = e.target;
+            if (
+                el &&
+                el.closest &&
+                el.closest('#litepicker') &&
+                el.getAttribute('role') === 'button'
+            ) {
+                e.preventDefault();
+                el.click();
+            }
+        });
+
         const fadeOutCalendar = () => {
             jQuery('#litepicker .litepicker .container__days').css('visibility', 'hidden');
         };
@@ -119,6 +323,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
             let startSelect = jQuery('#booking-form select[name=repetition-start]');
             jQuery('.time-selection.repetition-start span.date').text(startDate);
             updateSelectSlots(startSelect, day1['slots'], 'start', day1['fullDay']);
+            announce(a11yText.pickupSelected.replace('%s', formatLongDate(date)));
 
             // hide time selection if we have a full day slot
             if (day1['fullDay']) {
@@ -180,6 +385,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
             let endSelect = jQuery('#booking-form select[name=repetition-end]');
             jQuery('.time-selection.repetition-end span.date').text(endDate);
             updateSelectSlots(endSelect, day2['slots'], 'end', day2['fullDay']);
+            announce(a11yText.returnSelected.replace('%s', formatLongDate(date)));
 
             // show end date selection if new start date was chosen
             let endSelectData = jQuery(
@@ -290,6 +496,9 @@ document.addEventListener('DOMContentLoaded', function (event) {
                     apply: globalCalendarData['i18n.buttonText.apply'],
                     cancel: globalCalendarData['i18n.buttonText.cancel'],
                 },
+                onRender: (pickerElement) => {
+                    annotateCalendar(pickerElement);
+                },
                 onAutoApply: (datePicked) => {
                     if (datePicked) {
                         jQuery('#booking-form').show();
@@ -297,11 +506,25 @@ document.addEventListener('DOMContentLoaded', function (event) {
                     }
                 },
                 resetBtnCallback: () => {
+                    announce(a11yText.selectionReset);
                     jQuery('#booking-form').hide();
                     jQuery('.cb-notice.date-select').show();
                 },
                 onChangeMonth: function (date, idx) {
                     fadeOutCalendar();
+                    try {
+                        announce(
+                            new Date(date.getTime()).toLocaleDateString(
+                                globalCalendarData['lang'],
+                                {
+                                    month: 'long',
+                                    year: 'numeric',
+                                },
+                            ),
+                        );
+                    } catch (e) {
+                        // ignore, announcement is optional
+                    }
                     const startDate = moment(date.format('YYYY-MM-DD')).format('YYYY-MM-DD');
                     // Last day of month before
                     const calStartDate = moment(date.format('YYYY-MM-DD'))
@@ -408,6 +631,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
             jQuery('#resetPicker').hide();
             jQuery('#calendarNotice').hide();
             jQuery('#booking-form input[type=submit]').attr('disabled', 'disabled');
+            announce(a11yText.selectionReset);
         };
 
         // Click handler for reset button

@@ -271,7 +271,7 @@ class Booking extends View {
 			$bookingDataArray['total_pages'] = 0;
 
 			if ( ! empty( $menuitems ) ) {
-				$bookingDataArray['menu'] = ' <div class="cb-dropdown" style="float:right;"> <div id="cb-bookingdropbtn" class="cb-dropbtn"></div> <div class="cb-dropdown-content">' . $menuitems . '</div> </div>';
+				$bookingDataArray['menu'] = ' <div class="cb-dropdown" style="float:right;"> <div id="cb-bookingdropbtn" class="cb-dropbtn" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-controls="cb-booking-dropdown-content" aria-label="' . esc_attr__( 'Menu', 'commonsbooking' ) . '"></div> <div class="cb-dropdown-content" id="cb-booking-dropdown-content">' . $menuitems . '</div> </div>';
 			}
 
 			// TODO remove null values from $bookingDataArray['data'] to not break pagination logic

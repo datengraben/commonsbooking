@@ -5,7 +5,7 @@
 
 ?>
 
-<div class="cb-notice error">
+<div class="cb-notice error" role="alert">
 	<?php
 	echo esc_html__( 'You are not allowed to access this booking.', 'commonsbooking' ) . '<br>';
 	if ( ! is_user_logged_in() ) {

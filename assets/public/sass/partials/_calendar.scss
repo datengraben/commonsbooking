@@ -15,7 +15,8 @@
     --litepickerMonthButtonHover: #2196f3;
     --litepickerDayWidth: 36px;
     --litepickerMonthWidth: calc(var(--litepickerDayWidth) * 7); // 7 days
-    --litepickerMonthWeekdayColor: var(--commonsbooking-textcolor-light);
+    // Dark text: weekday labels sit on a light background and need 4.5:1 contrast (WCAG 1.4.3)
+    --litepickerMonthWeekdayColor: var(--commonsbooking-textcolor-dark);
 
     --litepickerDayColor: var(--commonsbooking-textcolor-dark);
     --litepickerDayColorBg: var(--commonsbooking-color-success);

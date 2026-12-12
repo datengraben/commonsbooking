@@ -49,8 +49,6 @@ if ( isset( $form_post_status ) ) {
 			<input type="submit" name="calendar-download" value="<?php echo esc_attr( $icalbutton_label ); ?>" class="cb-action-get_ics"/>
 		<?php } ?>
 	</form>
-</li>
-	</form>
 	<?php
 }
 ?>

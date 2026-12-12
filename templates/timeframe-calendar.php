@@ -22,6 +22,8 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 	</script>
 	<!-- generate calendar /-->
 	<div id="litepicker"></div>
+	<?php // Live region: announces date selection changes to screen reader users (WCAG 4.1.3). ?>
+	<div id="cb-calendar-status" class="cb-screen-reader-text" role="status" aria-live="polite" aria-atomic="true"></div>
 
 	<!-- show booking form with date / time selection /-->
 	<div id="booking-form-container">
@@ -43,7 +45,7 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 			<input type="hidden" name="days-overbooked" value="0"/>
 
 			<div class="time-selection-container">
-				<a id="resetPicker">
+				<a id="resetPicker" href="#" role="button">
 				<?php echo esc_html__( 'Reset date selection', 'commonsbooking' ); ?>
 				</a>
 				<div class="time-selection repetition-start">
@@ -52,7 +54,7 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 					</label>
 					<div>
 						<span class="hint-selection"><?php echo esc_html__( 'Please select the pickup date in the calendar', 'commonsbooking' ); ?></span>
-						<span class="date"></span>
+						<span class="date" aria-live="polite"></span>
 						<select style="display: none" id="repetition-start" name="repetition-start"></select>
 
 					</div>
@@ -63,7 +65,7 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 					</label>
 					<div>
 						<span class="hint-selection"><?php echo esc_html__( 'Please select the return date in the calendar', 'commonsbooking' ); ?></span>
-						<span class="date"></span>
+						<span class="date" aria-live="polite"></span>
 						<select style="display: none" id="repetition-end" name="repetition-end"></select>
 					</div>
 				</div>
@@ -72,7 +74,7 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 				if ( count( $restrictions ) ) {
 					?>
 						<div class="restriction">
-						<?php echo '⚠ ' . esc_html__( 'Usage Restrictions', 'commonsbooking' ); ?>:
+						<span aria-hidden="true">⚠</span> <?php echo esc_html__( 'Usage Restrictions', 'commonsbooking' ); ?>:
 
 								<span class="restrictions">
 									<ul>
@@ -97,9 +99,9 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 												$restriction->getFormattedEndDateTime()
 											)
 										);
-										echo '</br>';
+										echo '<br>';
 									} else {
-										echo ':</br>';
+										echo ':<br>';
 									}
 
 											echo '<strong>' . commonsbooking_sanitizeHTML( $restriction->getHint() ) . '</strong>';
@@ -119,7 +121,7 @@ if ( ! array_key_exists( 'backend', $templateData ) || $templateData['backend'] 
 			if ( is_user_logged_in() ) {
 				?>
 				<input type="submit" name="booking-update" disabled="disabled"
-						value="<?php echo esc_html__( 'Continue to booking confirmation', 'commonsbooking' ); ?>"/>
+						value="<?php echo esc_attr__( 'Continue to booking confirmation', 'commonsbooking' ); ?>"/>
 			<?php } ?>
 		</form>
 	</div>

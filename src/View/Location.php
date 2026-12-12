@@ -72,6 +72,7 @@ class Location extends View {
 				date( 'Y-m-d', strtotime( Calendar::DEFAULT_RANGE_START, time() ) ),
 				date( 'Y-m-d', strtotime( Calendar::DEFAULT_RANGE, time() ) )
 			);
+			$calendarData['i18n.a11y'] = Calendar::getAccessibilityStrings();
 			$args['calendar_data'] = wp_json_encode( $calendarData );
 
 			Plugin::setCacheItem( $args, [ 'misc' ], $customId );

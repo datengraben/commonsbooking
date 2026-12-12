@@ -163,12 +163,14 @@ if ( $bookingCommentActive ) {
 		?>
 		<div class="cb-wrapper cb-booking-comment">
 			<div class="cb-list-header">
-				<h3><?php echo commonsbooking_sanitizeHTML( $bookingCommentTitle ); ?></h3>
+				<h3 id="cb-booking-comment-title"><?php echo commonsbooking_sanitizeHTML( $bookingCommentTitle ); ?></h3>
 			</div>
-			<p><?php echo commonsbooking_sanitizeHTML( $bookingCommentDescription ); ?></p>
+			<p id="cb-booking-comment-description"><?php echo commonsbooking_sanitizeHTML( $bookingCommentDescription ); ?></p>
 			<div class="cb-list-content cb-comment cb-col-100">
 				<div>
 					<textarea id="cb-booking-comment"
+								aria-labelledby="cb-booking-comment-title"
+								aria-describedby="cb-booking-comment-description"
 								name="comment"><?php echo commonsbooking_sanitizeHTML( $booking->returnComment() ); ?></textarea>
 				</div>
 			</div>

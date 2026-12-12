@@ -76,6 +76,7 @@ class Item extends View {
 			);
 			$calendarData['i18n.buttonText.apply']  = __( 'Book', 'commonsbooking' );
 			$calendarData['i18n.buttonText.cancel'] = __( 'Cancel', 'commonsbooking' );
+			$calendarData['i18n.a11y'] = Calendar::getAccessibilityStrings();
 			$args['calendar_data']                  = wp_json_encode( $calendarData );
 
 			Plugin::setCacheItem( $args, [ 'misc' ], $customId );

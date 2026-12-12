@@ -56,11 +56,19 @@ class BookingList {
     _bindEventListeners() {
         this._onFilterReset = this._handleFilterReset.bind(this);
         const $filterReset = jQuery('#reset-filters');
-        if ($filterReset) $filterReset.on('click', this._onFilterReset);
+        if ($filterReset)
+            $filterReset.on('click', (e) => {
+                e.preventDefault();
+                this._onFilterReset();
+            });
 
         this._onFilter = this.filter.bind(this);
         const $filter = jQuery('#filter');
-        if ($filter) $filter.on('click', this._onFilter);
+        if ($filter)
+            $filter.on('click', (e) => {
+                e.preventDefault();
+                this._onFilter();
+            });
 
         this._onUserChange = this._handleUserChange.bind(this);
         const userSelect = document.querySelectorAll('.filter-users select');
@@ -94,7 +102,16 @@ class BookingList {
         }
         this._onMenuButton = this._handleMenuButton.bind(this);
         const $menuButton = jQuery('#cb-bookingdropbtn');
-        if ($menuButton) $menuButton.on('click', this._onMenuButton);
+        if ($menuButton) {
+            $menuButton.on('click', this._onMenuButton);
+            // role="button" elements must also react to Enter and Space (WCAG 2.1.1)
+            $menuButton.on('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this._onMenuButton();
+                }
+            });
+        }
     }
 
     _handleStartDateChange() {
@@ -326,7 +343,7 @@ class BookingList {
             for (let i = 1; i <= pages; i++) {
                 let active = '';
                 if (i == currentPage) {
-                    active = ' class="active" ';
+                    active = ' class="active" aria-current="page" ';
                 }
 
                 if (
@@ -334,14 +351,21 @@ class BookingList {
                     i == pages ||
                     (i < parseInt(currentPage) + 3 && i > parseInt(currentPage) - 3)
                 ) {
-                    markup += '<li data-page="' + i + '"' + active + '>' + i + '</li>';
+                    markup +=
+                        '<li data-page="' +
+                        i +
+                        '" role="button" tabindex="0"' +
+                        active +
+                        '>' +
+                        i +
+                        '</li>';
                 }
 
                 if (i == parseInt(currentPage) + 3 || i == parseInt(currentPage) - 3) {
-                    markup += '<li >...</li>';
+                    markup += '<li aria-hidden="true">...</li>';
                 }
             }
-            markup += '</ul';
+            markup += '</ul>';
             this.pagination.insertAdjacentHTML('beforeend', markup);
             this.pagination.style.display = 'block';
             this._bindPaginationHandler();
@@ -359,6 +383,12 @@ class BookingList {
         pages.forEach(function (page) {
             if (page.dataset.page) {
                 page.addEventListener('click', self._onPageChange);
+                page.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        self._onPageChange(e);
+                    }
+                });
             }
         });
     }
@@ -370,7 +400,12 @@ class BookingList {
     }
 
     _handleMenuButton() {
-        jQuery('.cb-dropdown-content').toggle();
+        const $content = jQuery('.cb-dropdown-content');
+        $content.toggle();
+        jQuery('#cb-bookingdropbtn').attr(
+            'aria-expanded',
+            $content.is(':visible') ? 'true' : 'false',
+        );
     }
 
     /**

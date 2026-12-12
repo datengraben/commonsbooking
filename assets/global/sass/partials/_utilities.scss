@@ -20,3 +20,49 @@
 .cb-wrapper:hover .cb-debug {
     opacity: 1;
 }
+
+/**
+ * Accessibility
+ *
+ */
+
+/* Visually hidden, but announced by screen readers (WCAG 1.3.1, 4.1.3) */
+.cb-screen-reader-text {
+    border: 0;
+    clip: rect(1px, 1px, 1px, 1px);
+    clip-path: inset(50%);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute !important;
+    width: 1px;
+    word-wrap: normal !important;
+}
+
+/* Visible keyboard focus indicator (WCAG 2.4.7), not dependent on theme styles */
+.litepicker a:focus-visible,
+.litepicker select:focus-visible,
+#resetPicker:focus-visible,
+#booking-form-container :focus-visible,
+.cb-action :focus-visible,
+.booking-list :focus-visible,
+#booking-list--pagination li:focus-visible {
+    outline: 3px solid var(--commonsbooking-color-secondary, #005fcc);
+    outline-offset: 2px;
+}
+
+.litepicker .container__days .day-item:focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+/* Respect reduced motion preference (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+    .litepicker *,
+    .booking-list *,
+    .cb-wrapper * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

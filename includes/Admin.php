@@ -168,6 +168,24 @@ function commonsbooking_sanitizeHTML( $string ): string {
 		'cellspacing'      => array(),
 		'cellpadding'      => array(),
 		'border'      => array(),
+		// Accessibility (WCAG 4.1.2): keep roles and ARIA attributes, otherwise they are silently stripped.
+		'role'             => array(),
+		'aria-label'       => array(),
+		'aria-labelledby'  => array(),
+		'aria-describedby' => array(),
+		'aria-hidden'      => array(),
+		'aria-live'        => array(),
+		'aria-atomic'      => array(),
+		'aria-current'     => array(),
+		'aria-disabled'    => array(),
+		'aria-expanded'    => array(),
+		'aria-controls'    => array(),
+		'aria-haspopup'    => array(),
+		'aria-required'    => array(),
+		'aria-invalid'     => array(),
+		'disabled'         => array(),
+		'required'         => array(),
+		'selected'         => array(),
 	);
 
 	$allowedposttags['form']     = $allowed_atts;

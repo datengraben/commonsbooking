@@ -32,6 +32,9 @@ if ( ! array_key_exists( 'location', $templateData ) && empty( $templateData['lo
 		<div class="cb-status cb-availability-status cb-status-not-available">
 		<?php
 		echo commonsbooking_sanitizeHTML( $noResultText );
+		?>
+		</div>
+		<?php
 }
 
 if ( ! is_user_logged_in() ) {
