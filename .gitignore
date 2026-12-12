@@ -22,3 +22,4 @@ assets/global/js/vendor.min.js
 assets/public/js/public.js
 assets/public/js/public.min.js
 assets/public/css/**
+tests/cypress/a11y-snapshots/*.actual.txt

@@ -11,6 +11,7 @@
 	"devDependencies": {
 		"@babel/preset-env": "^7.29.2",
 		"@wordpress/env": "^11.0.0",
+		"axe-core": "^4.14.1",
 		"commons-api": "git+https://github.com/wielebenwir/commons-api.git",
 		"cypress": "^15.13.1",
 		"editorconfig": "^3.0.2",
@@ -27,9 +28,9 @@
 		"grunt-dart-sass": "^2.0.1",
 		"matchdep": "^2.0.0",
 		"medium-zoom": "^1.1.0",
+		"prettier": "^3.3.3",
 		"sass": "^1.97.3",
-		"vitepress": "^1.6.4",
-		"prettier": "^3.3.3"
+		"vitepress": "^1.6.4"
 	},
 	"scripts": {
 		"start": "composer install --ignore-platform-reqs && npm install && npm run dist",
@@ -39,6 +40,8 @@
 		"cypress:setup": "./bin/setup-cypress-env.sh",
 		"cypress:open": "cypress open --config-file tests/cypress/cypress.config.js",
 		"cypress:run": "cypress run --config-file tests/cypress/cypress.config.js",
+		"cypress:a11y": "cypress run --config-file tests/cypress/cypress.config.js --spec tests/cypress/e2e/08-a11y-golden-master.cy.js",
+		"cypress:a11y:update": "cypress run --config-file tests/cypress/cypress.config.js --spec tests/cypress/e2e/08-a11y-golden-master.cy.js --env A11Y_UPDATE=1",
 		"dist": "grunt dist",
 		"docs:dev": "vitepress dev docs",
 		"docs:build": "vitepress build docs",

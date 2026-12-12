@@ -67,6 +67,14 @@ jobs:
           name: cypress-screenshots-${{ matrix.php }}_${{ matrix.core.name }}
           path: ${{ github.workspace }}/tests/cypress/screenshots/
 
+      - name: Upload accessibility snapshot diffs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: a11y-snapshots-${{ matrix.php }}_${{ matrix.core.name }}
+          path: ${{ github.workspace }}/tests/cypress/a11y-snapshots/
+          if-no-files-found: ignore
+
       - name: Enable API
         run: |
           wp-env run tests-cli wp option patch insert commonsbooking_options_api api-activated on

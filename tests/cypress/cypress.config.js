@@ -1,4 +1,5 @@
 const { defineConfig } = require('cypress');
+const a11ySnapshotTasks = require('./plugins/a11y-snapshot-tasks');
 
 module.exports = defineConfig({
     fixturesFolder: 'tests/cypress/fixtures',
@@ -14,7 +15,8 @@ module.exports = defineConfig({
     e2e: {
         baseUrl: 'http://localhost:1001/',
         setupNodeEvents(on, config) {
-            // implement node event listeners here
+            a11ySnapshotTasks.register(on);
+            return config;
         },
         video: false,
         specPattern: 'tests/cypress/e2e/**/*.cy.{js,jsx,ts,tsx}',
