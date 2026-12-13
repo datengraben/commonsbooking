@@ -343,7 +343,7 @@ class BookingList {
             for (let i = 1; i <= pages; i++) {
                 let active = '';
                 if (i == currentPage) {
-                    active = ' class="active" aria-current="page" ';
+                    active = ' aria-current="page"';
                 }
 
                 if (
@@ -351,14 +351,17 @@ class BookingList {
                     i == pages ||
                     (i < parseInt(currentPage) + 3 && i > parseInt(currentPage) - 3)
                 ) {
+                    // Native button inside the list item: keyboard operable, keeps list semantics
                     markup +=
                         '<li data-page="' +
                         i +
-                        '" role="button" tabindex="0"' +
+                        '"' +
+                        (i == currentPage ? ' class="active"' : '') +
+                        '><button type="button"' +
                         active +
                         '>' +
                         i +
-                        '</li>';
+                        '</button></li>';
                 }
 
                 if (i == parseInt(currentPage) + 3 || i == parseInt(currentPage) - 3) {
@@ -383,12 +386,6 @@ class BookingList {
         pages.forEach(function (page) {
             if (page.dataset.page) {
                 page.addEventListener('click', self._onPageChange);
-                page.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        self._onPageChange(e);
-                    }
-                });
             }
         });
     }

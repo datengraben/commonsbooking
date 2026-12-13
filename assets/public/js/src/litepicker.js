@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
                     pendingNavFocus === '.button-next-month'
                         ? buttons[buttons.length - 1]
                         : buttons[0];
-                if (target) target.focus();
+                if (target) target.focus({ preventScroll: true });
             }
 
             // Keep keyboard focus on the same day after litepicker re-renders the DOM
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
                 const target = pickerElement.querySelector(
                     '.day-item[data-time="' + focusedDayTime + '"]',
                 );
-                if (target) target.focus();
+                if (target) target.focus({ preventScroll: true });
             }
         };
 
