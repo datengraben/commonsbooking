@@ -731,39 +731,26 @@ class Timeframe extends CustomPost {
 	/**
 	 * Checks if timeframes are overlapping in date range.
 	 *
-	 * @param Timeframe $otherTimeframe
+	 * Date ranges are closed intervals: timeframes sharing a single day overlap.
+	 * A timeframe without end date never ends.
+	 *
+	 * The check is symmetric: $a->hasTimeframeDateOverlap( $b ) === $b->hasTimeframeDateOverlap( $a ).
+	 *
+	 * @param Timeframe $otherTimeframe the timeframe to compare with
 	 *
 	 * @return bool
 	 */
 	public function hasTimeframeDateOverlap( Timeframe $otherTimeframe ): bool {
-
-		// Check if both timeframes have no end date or if both are ongoing
-		if ( ! $this->getTimeframeEndDate() && ! $otherTimeframe->getTimeframeEndDate() ) {
-			return true;
+		$thisEnd  = $this->getTimeframeEndDate();
+		$otherEnd = $otherTimeframe->getTimeframeEndDate();
+		if ( ! $thisEnd ) {
+			$thisEnd = PHP_INT_MAX;
+		}
+		if ( ! $otherEnd ) {
+			$otherEnd = PHP_INT_MAX;
 		}
 
-		// Check if only one timeframe has an end date
-		if ( $this->getTimeframeEndDate() && ! $otherTimeframe->getTimeframeEndDate() ) {
-			return ( $otherTimeframe->getStartDate() <= $this->getTimeframeEndDate() && $otherTimeframe->getStartDate() >= $this->getStartDate() );
-		}
-
-		if ( ! $this->getTimeframeEndDate() && $otherTimeframe->getTimeframeEndDate() ) {
-			return ( $otherTimeframe->getTimeframeEndDate() > $this->getStartDate() );
-		}
-
-		// Check if both timeframes have an end date
-		if ( $this->getTimeframeEndDate() && $otherTimeframe->getTimeframeEndDate() ) {
-			return (
-				// Check if the end date of the first timeframe is within the second timeframe
-				( $this->getTimeframeEndDate() >= $otherTimeframe->getStartDate() && $this->getTimeframeEndDate() <= $otherTimeframe->getTimeframeEndDate() ) ||
-				// Check if the end date of the second timeframe is within the first timeframe
-				( $otherTimeframe->getTimeframeEndDate() >= $this->getStartDate() && $otherTimeframe->getTimeframeEndDate() <= $this->getTimeframeEndDate() )
-			);
-		}
-
-		// If none of the above conditions are true, there is no overlap
-		// TODO: When does this condition ever apply?
-		return false;
+		return $this->getStartDate() <= $otherEnd && $otherTimeframe->getStartDate() <= $thisEnd;
 	}
 
 	/**
@@ -912,47 +899,28 @@ class Timeframe extends CustomPost {
 	 *
 	 * Use {@see Timeframe::overlaps()} if you want to compute full-overlap between two timeframes.
 	 *
-	 * @param Timeframe $otherTimeframe
+	 * Time ranges are half-open intervals [start, end): adjacent slots (08:00-10:00, 10:00-12:00) do not overlap.
+	 * A timeframe without end time lasts until the end of the day.
+	 *
+	 * The check is symmetric: $a->hasTimeframeTimeOverlap( $b ) === $b->hasTimeframeTimeOverlap( $a ).
+	 *
+	 * @param Timeframe $otherTimeframe the timeframe to compare with
 	 *
 	 * @return bool If start-time and end-time overlaps, regardless of overlapping start-date and end-date.
 	 */
 	public function hasTimeframeTimeOverlap( Timeframe $otherTimeframe ) {
-		// Check if both timeframes have an end time, if not, there is no overlap
-		if ( ! strtotime( $this->getEndTime() ) && ! strtotime( $otherTimeframe->getEndTime() ) ) {
-			return true;
+		$thisStart  = (int) strtotime( $this->getStartTime() );
+		$otherStart = (int) strtotime( $otherTimeframe->getStartTime() );
+		$thisEnd    = strtotime( $this->getEndTime() );
+		$otherEnd   = strtotime( $otherTimeframe->getEndTime() );
+		if ( $thisEnd === false ) {
+			$thisEnd = PHP_INT_MAX;
+		}
+		if ( $otherEnd === false ) {
+			$otherEnd = PHP_INT_MAX;
 		}
 
-		// Check if only timeframe1 has an end time and if it overlaps with the other timeframe
-		if ( strtotime( $this->getEndTime() ) && ! strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $otherTimeframe->getStartTime() ) <= strtotime( $this->getEndTime() )
-			&& strtotime( $otherTimeframe->getStartTime() ) >= strtotime( $this->getStartTime() ) ) {
-			return true;
-		}
-
-		// Check if only timeframe2 has an end time and if it overlaps with the other timeframe
-		if ( ! strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $otherTimeframe->getEndTime() ) > strtotime( $this->getStartTime() ) ) {
-			return true;
-		}
-
-		// Check if both timeframes have an end time and if they overlap
-		if ( strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& ( ( strtotime( $this->getEndTime() ) > strtotime( $otherTimeframe->getStartTime() )
-				&& strtotime( $this->getEndTime() ) < strtotime( $otherTimeframe->getEndTime() ) )
-				|| ( strtotime( $otherTimeframe->getEndTime() ) > strtotime( $this->getStartTime() )
-					&& strtotime( $otherTimeframe->getEndTime() ) < strtotime( $this->getEndTime() ) ) ) ) {
-			return true;
-		}
-
-		// Check if both timeframes have the same start and end time
-		if ( strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $this->getEndTime() ) === strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $this->getStartTime() ) === strtotime( $otherTimeframe->getStartTime() ) ) {
-			return true;
-		}
-
-		// If none of the above conditions are true, there is no overlap
-		return false;
+		return $thisStart < $otherEnd && $otherStart < $thisEnd;
 	}
 
 	/**
