@@ -35,12 +35,17 @@ class BaseRoute extends WP_REST_Controller {
 	// the location of the .schema.json files locally
 	const SCHEMA_PATH = COMMONSBOOKING_PLUGIN_DIR . 'includes/commons-api-json-schema/';
 
-	protected $schemaUrl;
+	/**
+	 * @var string
+	 */
+	protected string $schemaUrl;
 
 	/**
 	 * Register the routes for the objects of the controller.
+	 *
+	 * @return void
 	 */
-	public function register_routes() {
+	public function register_routes(): void {
 		$version   = '1';
 		$namespace = COMMONSBOOKING_PLUGIN_SLUG . '/v' . $version;
 		register_rest_route(
@@ -95,8 +100,10 @@ class BaseRoute extends WP_REST_Controller {
 	 * If WP_DEBUG is enabled, prints schema errors or any exceptions that may occur to error_log.
 	 *
 	 * @param object $data instance of stdclass or object to validate.
+	 *
+	 * @return void
 	 */
-	public function validateData( $data ) {
+	public function validateData( $data ): void {
 		$validator = new Validator();
 
 		// Opis does not fetch remote $ref targets in getSchemaJson() main schema.
@@ -158,8 +165,8 @@ class BaseRoute extends WP_REST_Controller {
 	/**
 	 * Adds schema-fields for output to current route (needed for /.../schema endpoint)
 	 *
-	 * @param array $schema Assoc array of schema json object.
-	 * @return array
+	 * @param array<string, mixed> $schema Assoc array of schema json object.
+	 * @return array<string, mixed>
 	 */
 	public function add_additional_fields_schema( $schema ): array {
 		$schemaArray = json_decode( $this->getSchemaJson(), true );
@@ -170,12 +177,27 @@ class BaseRoute extends WP_REST_Controller {
 	/**
 	 * Escapes JSON String for output.
 	 *
-	 * @param $string
+	 * @param string $s
 	 *
-	 * @return false|string
+	 * @return string
 	 */
-	public function escapeJsonString( $string ) {
-		return substr( wp_json_encode( $string ), 1, - 1 ) ? : '';
+	public function escapeJsonString( $s ): string {
+		return substr( wp_json_encode( $s ), 1, - 1 ) ? : '';
+	}
+
+	/**
+	 * Decodes HTML entities in a post title for API output.
+	 *
+	 * WordPress stores post titles with encoded entities (e.g. "A&amp;B").
+	 * Since the API returns plain text values that consumers render as text,
+	 * we decode them so they receive "A&B" instead of "A&amp;B".
+	 *
+	 * @param string $title
+	 *
+	 * @return string
+	 */
+	protected function decodeApiTitle( string $title ): string {
+		return html_entity_decode( $title, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**
@@ -187,7 +209,16 @@ class BaseRoute extends WP_REST_Controller {
 		$isApiActive            = Settings::getOption( 'commonsbooking_options_api', 'api-activated' );
 		$anonymousAccessAllowed = Settings::getOption( 'commonsbooking_options_api', 'apikey_not_required' );
 		$apiKey                 = array_key_exists( self::API_KEY_PARAM, $_REQUEST ) ? sanitize_text_field( $_REQUEST[ self::API_KEY_PARAM ] ) : false;
-		$apiShare               = ApiShares::getByKey( $apiKey );
+		if ( ! $apiKey ) {
+			// get apikey from headers (#2251)
+			if ( function_exists( 'getallheaders' ) ) {
+				$allHeaders = array_change_key_case( getallheaders(), CASE_LOWER );
+				$apiKey     = array_key_exists( self::API_KEY_PARAM, $allHeaders ) ? sanitize_text_field( $allHeaders[ self::API_KEY_PARAM ] ) : false;
+			} else {
+				$apiKey = array_key_exists( 'HTTP_' . strtoupper( self::API_KEY_PARAM ), $_SERVER ) ? sanitize_text_field( $_SERVER[ 'HTTP_' . strtoupper( self::API_KEY_PARAM ) ] ) : false;
+			}
+		}
+		$apiShare = ApiShares::getByKey( $apiKey );
 
 		// Only if api is active we return something
 		if ( $isApiActive ) {

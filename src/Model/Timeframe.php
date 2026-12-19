@@ -7,6 +7,7 @@ use CommonsBooking\Exception\TimeframeInvalidException;
 use CommonsBooking\Helper\Wordpress;
 use DateTime;
 use Exception;
+use InvalidArgumentException;
 
 /**
  * This class holds functionality for the timeframe post.
@@ -28,46 +29,119 @@ class Timeframe extends CustomPost {
 	 */
 	public const ERROR_TYPE = 'timeframeValidationFailed';
 
+	/**
+	 * The error type that occurs, when a timeframe has bookings that have been orphaned. through items changing locations.
+	 * The user is notified about this, so that they can move the bookings using Service::MassOperations.
+	 */
 	public const ORPHANED_TYPE = 'timeframehasOrphanedBookings';
 
+	/**
+	 * The metafield that stores the timestamp (int) for when the timeframe starts.
+	 */
 	public const REPETITION_START = 'repetition-start';
 
+	/**
+	 * The metafield that stores the timestamp (int) for when the timeframe ends.
+	 */
 	public const REPETITION_END = 'repetition-end';
 
+	/**
+	 * The meta field for what kind of selection type is used to select the item.
+	 * Value is either one of self::SELECTION_MANUAL_ID , self::SELECTION_CATEGORY_ID or self::SELECTION_ALL_ID
+	 */
 	public const META_ITEM_SELECTION_TYPE = 'item-select';
 
+	/**
+	 * The metafield for the item post id associated with the timeframe.
+	 */
 	public const META_ITEM_ID = 'item-id';
 
+	/**
+	 * The metafield where a serialized array of post IDs (multiple) of items associated with the timeframe is stored
+	 */
 	public const META_ITEM_ID_LIST = 'item-id-list';
 
+	/**
+	 * The metafield where a serialized array of term_ids that make up the categories from which the items associated with the timeframe are stored.
+	 */
 	public const META_ITEM_CATEGORY_IDS = 'item-category-ids';
 
+	/**
+	 * The meta field for what kind of selection type is used to select the location.
+	 * Value is either one of self::SELECTION_MANUAL_ID , self::SELECTION_CATEGORY_ID or self::SELECTION_ALL_ID
+	 */
 	public const META_LOCATION_SELECTION_TYPE = 'location-select';
 
+	/**
+	 * The metafield for the location post id associated with the timeframe.
+	 */
 	public const META_LOCATION_ID = 'location-id';
 
+	/**
+	 * The metafield where a serialized array of post IDs (multiple) of locations associated with the timeframe is stored
+	 */
 	public const META_LOCATION_ID_LIST = 'location-id-list';
 
+	/**
+	 * The metafield where a serialized array of term_ids that make up the categories from which the locaations associated with the timeframe are stored.
+	 */
 	public const META_LOCATION_CATEGORY_IDS = 'location-category-ids';
 
+	/**
+	 * Metafield for what type of repetition the timeframe uses.
+	 * For possible values @see Timeframe::getRepetition()
+	 */
 	public const META_REPETITION = 'timeframe-repetition';
 
+	/**
+	 * Metafield for how many days in advance the item on that timeframe can be booked.
+	 * When this is limited to for example 30 days, only the next 30 days can be booked.
+	 */
 	public const META_TIMEFRAME_ADVANCE_BOOKING_DAYS = 'timeframe-advance-booking-days';
 
+	/**
+	 * Metafield for the maximum length in days a booking on this timeframe may have.
+	 */
 	public const META_MAX_DAYS = 'timeframe-max-days';
 
+	/**
+	 * A possible meta_value for META_ITEM_SELECTION_TYPE and META_LOCATION_SELECTION_TYPE
+	 * This value implies, that posts are individually selected from a list of posts.
+	 */
 	public const SELECTION_MANUAL_ID = 0;
 
+	/**
+	 * A possible meta_value for META_ITEM_SELECTION_TYPE and META_LOCATION_SELECTION_TYPE
+	 * This value implies, that the user selects a category of posts that the timeframe applies to.
+	 */
 	public const SELECTION_CATEGORY_ID = 1;
 
+	/**
+	 * A possible meta_value for META_ITEM_SELECTION_TYPE and META_LOCATION_SELECTION_TYPE
+	 * This value implies, that the timeframe applies to all items / locations of the instance.
+	 */
 	public const SELECTION_ALL_ID = 2;
 
+	/**
+	 * A metafield with an on/off value determining if booking codes shall be created for the timeframe (only bookable timeframes).
+	 */
 	public const META_CREATE_BOOKING_CODES = 'create-booking-codes';
 
+	/**
+	 * A metafield that defines how many days in advance the user HAS to book an item. This means, that the location often needs some kind of
+	 * booking ahead, and that an item cannot be booked at the same day. Integer value in days.
+	 */
 	public const META_BOOKING_START_DAY_OFFSET = 'booking-startday-offset';
 
+	/**
+	 * A metafield with an on/off value determining if the booking codes generated in the timeframe shall also be shown to the user.
+	 */
 	public const META_SHOW_BOOKING_CODES = 'show-booking-codes';
 
+	/**
+	 * A metafield that stores a serialized array of strings with slugs of user roles that are allowed to book this item. When this is empty,
+	 * all user roles may book this item.
+	 */
 	public const META_ALLOWED_USER_ROLES = 'allowed_user_roles';
 
 	/**
@@ -75,7 +149,10 @@ class Timeframe extends CustomPost {
 	 * Example: 2020-01-01,2020-01-02,2020-01-03
 	 */
 	public const META_MANUAL_SELECTION = 'timeframe_manual_date';
-	const MAX_DAYS_DEFAULT             = 3;
+	/**
+	 * The default value for self::META_MAX_DAYS.
+	 */
+	const MAX_DAYS_DEFAULT = 3;
 
 	/**
 	 * null means the data is not fetched yet
@@ -240,42 +317,43 @@ class Timeframe extends CustomPost {
 	 * This is used to display the end date of the timeframe in the frontend.
 	 * This is mainly in use by the [cb_items] shortcode.
 	 *
-	 * @param   int $startDate
-	 * @param   int $endDate
+	 * @param   int       $startDate
+	 * @param   int|false $endDate false when timeframe is open ended
 	 *
 	 * @return string
 	 */
-	public static function formatBookableDate( int $startDate, int $endDate ): string {
+	public static function formatBookableDate( int $startDate, $endDate ): string {
 		$format = self::getDateFormat();
 		$today  = strtotime( 'now' );
 
 		$startDateFormatted = date_i18n( $format, $startDate );
-		$endDateFormatted   = date_i18n( $format, $endDate );
+		$endDateFormatted   = $endDate !== false ? date_i18n( $format, $endDate ) : '';
 
 		$label           = commonsbooking_sanitizeHTML( __( 'Available here', 'commonsbooking' ) );
 		$availableString = '';
 
-		if ( $startDate && $endDate && $startDate === $endDate ) { // available only one day
-			/* translators: %s = date in WordPress defined format */
-			$availableString = sprintf( commonsbooking_sanitizeHTML( __( 'on %s', 'commonsbooking' ) ), $startDateFormatted );
-		} elseif ( $startDate && ! $endDate ) { // start but no end date
-			if ( $startDate > $today ) { // start is in the future
-				$availableString = sprintf(
-					/* translators: %s = date in WordPress defined format */
-					commonsbooking_sanitizeHTML( __( 'from %s', 'commonsbooking' ) ),
-					$startDateFormatted
-				);
-			} else { // start has passed, no end date, probably a fixed location
-				$availableString = commonsbooking_sanitizeHTML( __( 'permanently', 'commonsbooking' ) );
-			}
-		} elseif ( $startDate && $endDate ) { // start AND end date
-			if ( $startDate > $today ) { // start is in the future, with an end date
-				$availableString = sprintf(
-					/* translators: %1$s = startdate, second %2$s = enddate in WordPress defined format */
-					commonsbooking_sanitizeHTML( __( 'from %1$s until %2$s', 'commonsbooking' ) ),
-					$startDateFormatted,
-					$endDateFormatted
-				);
+		if ( $startDate !== 0 ) {
+			if ( $endDate === false ) { // start but no end date
+				if ( $startDate > $today ) { // start is in the future
+					$availableString = sprintf(
+						/* translators: %s = date in WordPress defined format */
+						commonsbooking_sanitizeHTML( __( 'from %s', 'commonsbooking' ) ),
+						$startDateFormatted
+					);
+				} else { // start has passed, no end date, probably a fixed location
+					$availableString = commonsbooking_sanitizeHTML( __( 'permanently', 'commonsbooking' ) );
+				}
+			} elseif ( $startDate === $endDate ) { // available only one day
+				/* translators: %s = date in WordPress defined format */
+				$availableString = sprintf( commonsbooking_sanitizeHTML( __( 'on %s', 'commonsbooking' ) ), $startDateFormatted );
+			} elseif ( $startDate > $today ) { // start AND end date
+				// start is in the future, with an end date
+					$availableString = sprintf(
+						/* translators: %1$s = startdate, second %2$s = enddate in WordPress defined format */
+						commonsbooking_sanitizeHTML( __( 'from %1$s until %2$s', 'commonsbooking' ) ),
+						$startDateFormatted,
+						$endDateFormatted
+					);
 			} else { // start has passed, with an end date
 				$availableString = sprintf(
 					/* translators: %s = enddate in WordPress defined format */
@@ -731,39 +809,26 @@ class Timeframe extends CustomPost {
 	/**
 	 * Checks if timeframes are overlapping in date range.
 	 *
-	 * @param Timeframe $otherTimeframe
+	 * Date ranges are closed intervals: timeframes sharing a single day overlap.
+	 * A timeframe without end date never ends.
+	 *
+	 * The check is symmetric: $a->hasTimeframeDateOverlap( $b ) === $b->hasTimeframeDateOverlap( $a ).
+	 *
+	 * @param Timeframe $otherTimeframe the timeframe to compare with
 	 *
 	 * @return bool
 	 */
 	public function hasTimeframeDateOverlap( Timeframe $otherTimeframe ): bool {
-
-		// Check if both timeframes have no end date or if both are ongoing
-		if ( ! $this->getTimeframeEndDate() && ! $otherTimeframe->getTimeframeEndDate() ) {
-			return true;
+		$thisEnd  = $this->getTimeframeEndDate();
+		$otherEnd = $otherTimeframe->getTimeframeEndDate();
+		if ( ! $thisEnd ) {
+			$thisEnd = PHP_INT_MAX;
+		}
+		if ( ! $otherEnd ) {
+			$otherEnd = PHP_INT_MAX;
 		}
 
-		// Check if only one timeframe has an end date
-		if ( $this->getTimeframeEndDate() && ! $otherTimeframe->getTimeframeEndDate() ) {
-			return ( $otherTimeframe->getStartDate() <= $this->getTimeframeEndDate() && $otherTimeframe->getStartDate() >= $this->getStartDate() );
-		}
-
-		if ( ! $this->getTimeframeEndDate() && $otherTimeframe->getTimeframeEndDate() ) {
-			return ( $otherTimeframe->getTimeframeEndDate() > $this->getStartDate() );
-		}
-
-		// Check if both timeframes have an end date
-		if ( $this->getTimeframeEndDate() && $otherTimeframe->getTimeframeEndDate() ) {
-			return (
-				// Check if the end date of the first timeframe is within the second timeframe
-				( $this->getTimeframeEndDate() >= $otherTimeframe->getStartDate() && $this->getTimeframeEndDate() <= $otherTimeframe->getTimeframeEndDate() ) ||
-				// Check if the end date of the second timeframe is within the first timeframe
-				( $otherTimeframe->getTimeframeEndDate() >= $this->getStartDate() && $otherTimeframe->getTimeframeEndDate() <= $this->getTimeframeEndDate() )
-			);
-		}
-
-		// If none of the above conditions are true, there is no overlap
-		// TODO: When does this condition ever apply?
-		return false;
+		return $this->getStartDate() <= $otherEnd && $otherTimeframe->getStartDate() <= $thisEnd;
 	}
 
 	/**
@@ -855,12 +920,12 @@ class Timeframe extends CustomPost {
 	/**
 	 * Checks if timeframes are overlapping in weekly slot and slot with manual repetition.
 	 *
-	 * @param $weeklyTimeframe
-	 * @param $manualTimeframe
+	 * @param Timeframe $weeklyTimeframe
+	 * @param Timeframe $manualTimeframe
 	 *
 	 * @return bool
 	 */
-	private static function hasWeeklyManualOverlap( $weeklyTimeframe, $manualTimeframe ): bool {
+	private static function hasWeeklyManualOverlap( Timeframe $weeklyTimeframe, Timeframe $manualTimeframe ): bool {
 		$manualSelectionWeekdays = array_unique(
 			array_map(
 				fn ( $date ) => date( 'w', strtotime( $date ) ),
@@ -912,47 +977,28 @@ class Timeframe extends CustomPost {
 	 *
 	 * Use {@see Timeframe::overlaps()} if you want to compute full-overlap between two timeframes.
 	 *
-	 * @param Timeframe $otherTimeframe
+	 * Time ranges are half-open intervals [start, end): adjacent slots (08:00-10:00, 10:00-12:00) do not overlap.
+	 * A timeframe without end time lasts until the end of the day.
+	 *
+	 * The check is symmetric: $a->hasTimeframeTimeOverlap( $b ) === $b->hasTimeframeTimeOverlap( $a ).
+	 *
+	 * @param Timeframe $otherTimeframe the timeframe to compare with
 	 *
 	 * @return bool If start-time and end-time overlaps, regardless of overlapping start-date and end-date.
 	 */
 	public function hasTimeframeTimeOverlap( Timeframe $otherTimeframe ) {
-		// Check if both timeframes have an end time, if not, there is no overlap
-		if ( ! strtotime( $this->getEndTime() ) && ! strtotime( $otherTimeframe->getEndTime() ) ) {
-			return true;
+		$thisStart  = (int) strtotime( $this->getStartTime() );
+		$otherStart = (int) strtotime( $otherTimeframe->getStartTime() );
+		$thisEnd    = strtotime( $this->getEndTime() );
+		$otherEnd   = strtotime( $otherTimeframe->getEndTime() );
+		if ( $thisEnd === false ) {
+			$thisEnd = PHP_INT_MAX;
+		}
+		if ( $otherEnd === false ) {
+			$otherEnd = PHP_INT_MAX;
 		}
 
-		// Check if only timeframe1 has an end time and if it overlaps with the other timeframe
-		if ( strtotime( $this->getEndTime() ) && ! strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $otherTimeframe->getStartTime() ) <= strtotime( $this->getEndTime() )
-			&& strtotime( $otherTimeframe->getStartTime() ) >= strtotime( $this->getStartTime() ) ) {
-			return true;
-		}
-
-		// Check if only timeframe2 has an end time and if it overlaps with the other timeframe
-		if ( ! strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $otherTimeframe->getEndTime() ) > strtotime( $this->getStartTime() ) ) {
-			return true;
-		}
-
-		// Check if both timeframes have an end time and if they overlap
-		if ( strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& ( ( strtotime( $this->getEndTime() ) > strtotime( $otherTimeframe->getStartTime() )
-				&& strtotime( $this->getEndTime() ) < strtotime( $otherTimeframe->getEndTime() ) )
-				|| ( strtotime( $otherTimeframe->getEndTime() ) > strtotime( $this->getStartTime() )
-					&& strtotime( $otherTimeframe->getEndTime() ) < strtotime( $this->getEndTime() ) ) ) ) {
-			return true;
-		}
-
-		// Check if both timeframes have the same start and end time
-		if ( strtotime( $this->getEndTime() ) && strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $this->getEndTime() ) === strtotime( $otherTimeframe->getEndTime() )
-			&& strtotime( $this->getStartTime() ) === strtotime( $otherTimeframe->getStartTime() ) ) {
-			return true;
-		}
-
-		// If none of the above conditions are true, there is no overlap
-		return false;
+		return $thisStart < $otherEnd && $otherStart < $thisEnd;
 	}
 
 	/**
@@ -964,6 +1010,35 @@ class Timeframe extends CustomPost {
 	 */
 	public function getWeekDays() {
 		return $this->getMeta( 'weekdays' );
+	}
+
+	/**
+	 * Gets the selection type for item / location for the current timeframe.
+	 * This can mean if assignment of items / locations is done manually or based on category or all items.
+	 *
+	 * This is either one of SELECTION_MANUAL_ID, SELECTION_CATEGORY_ID or SELECTION_ALL_ID.
+	 *
+	 * Could be refactored to return an enum in the future.
+	 *
+	 * @param 'item' | 'location' $selectOf
+	 * @return self::SELECTION_MANUAL_ID | self::SELECTION_CATEGORY_ID | self::SELECTION_ALL_ID
+	 */
+	public function getSelectionType( string $selectOf ): int {
+		if ( $selectOf === 'item' ) {
+			$value = $this->getMeta( self::META_ITEM_SELECTION_TYPE );
+		} elseif ( $selectOf === 'location' ) {
+			$value = $this->getMeta( self::META_LOCATION_SELECTION_TYPE );
+		} else {
+			throw new InvalidArgumentException( 'must be either called with item or location' );
+		}
+
+		$value = intval( $value );
+
+		if ( $value !== self::SELECTION_MANUAL_ID && $value !== self::SELECTION_CATEGORY_ID && $value !== self::SELECTION_ALL_ID ) {
+			throw new InvalidArgumentException( 'Invalid selection type set in timeframe' );
+		} else {
+			return $value;
+		}
 	}
 
 	/**
@@ -1021,15 +1096,6 @@ class Timeframe extends CustomPost {
 	 */
 	public function usesBookingCodes(): bool {
 		return $this->getMeta( self::META_CREATE_BOOKING_CODES ) == 'on';
-	}
-
-	/**
-	 * Returns true if booking codes were enabled for this timeframe
-	 *
-	 * @return bool
-	 */
-	public function hasBookingCodes(): bool {
-		return $this->getMeta( 'create-booking-codes' ) == 'on';
 	}
 
 	/**
