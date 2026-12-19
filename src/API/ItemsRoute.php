@@ -8,6 +8,7 @@ use stdClass;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
+use WP_Post;
 
 /**
  * Endpoint for published items, that are bookable.
@@ -28,12 +29,12 @@ class ItemsRoute extends BaseRoute {
 	 *
 	 * @var string
 	 */
-	protected $schemaUrl = BaseRoute::SCHEMA_PATH . 'commons-api.items.schema.json';
+	protected string $schemaUrl = BaseRoute::SCHEMA_PATH . 'commons-api.items.schema.json';
 
 	/**
 	 * Returns raw data collection.
 	 *
-	 * @param $request
+	 * @param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return stdClass
 	 */
@@ -51,7 +52,10 @@ class ItemsRoute extends BaseRoute {
 
 		$items = Item::get( $args );
 		foreach ( $items as $item ) {
-			$itemdata      = $this->prepare_item_for_response( $item, $request );
+			$itemdata = $this->prepare_item_for_response( $item, $request );
+			if ( $item->getMeta( COMMONSBOOKING_METABOX_PREFIX . 'api_exclude' ) == 'on' ) {
+				continue;
+			}
 			$data->items[] = $itemdata->get_data();
 		}
 
@@ -61,7 +65,7 @@ class ItemsRoute extends BaseRoute {
 	/**
 	 * Get a collection of items
 	 *
-	 * @param $request - Full data about the request.
+	 * @param WP_REST_Request<array<string, mixed>> $request - Full data about the request.
 	 *
 	 * @return WP_Error|WP_REST_Response
 	 */
@@ -104,7 +108,7 @@ class ItemsRoute extends BaseRoute {
 	/**
 	 * Get one item from the collection
 	 *
-	 * @param WP_REST_Request $request Full data about the request.
+	 * @param WP_REST_Request<array<string, mixed>> $request Full data about the request.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -115,15 +119,15 @@ class ItemsRoute extends BaseRoute {
 	}
 
 	/**
-	 * @param mixed           $item
-	 * @param WP_REST_Request $request
+	 * @param \CommonsBooking\Model\Item            $item
+	 * @param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return WP_REST_Response
 	 */
 	public function prepare_item_for_response( $item, $request ): WP_REST_Response {
 		$preparedItem              = new stdClass();
 		$preparedItem->id          = $item->ID . '';
-		$preparedItem->name        = $item->post_title;
+		$preparedItem->name        = $this->decodeApiTitle( $item->post_title );
 		$preparedItem->url         = get_permalink( $item->ID );
 		$preparedItem->description = $this->escapeJsonString( $item->post_content );
 		$preparedItem->ownerId     = '';  // not implemented, but currently required by schema

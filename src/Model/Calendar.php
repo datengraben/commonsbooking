@@ -35,8 +35,10 @@ class Calendar {
 
 	/**
 	 * @var array
+	 *
+	 * TODO seems unused in php-code, always empty list, maybe remove
 	 */
-	protected $types;
+	protected array $types; // @phpstan-ignore missingType.iterableValue
 
 	/**
 	 * The timeframes that are relevant for this calendar.
@@ -46,19 +48,43 @@ class Calendar {
 	protected array $timeframes;
 
 	/**
+	 * When this is enabled, @see Timeframe::META_BOOKING_START_DAY_OFFSET is ignored.
+	 * This is used for the API routes, where we want to show the actual availability of the items, regardless of the booking start day offset.
+	 *
+	 * @var bool
+	 */
+	protected bool $ignoreStartDayOffset = false;
+
+	/**
+	 * When this is enabled, restrictions are ignored when creating availabilities.
+	 * This is useful when you want to differentiate between an item that is booked / not available
+	 * and an item that would be bookable but is in repair.
+	 *
+	 * Just passed to the \CommonsBooking\Model\Day model, because restriction calculations are made there
+	 *
+	 * Used in @see \CommonsBooking\API\GBFS\VehicleStatus to differentiate between booked items and disabled items
+	 *
+	 * @var bool
+	 */
+	protected bool $ignoreRestrictions = false;
+
+	/**
 	 * Calendar constructor.
 	 *
 	 * @param Day   $startDate
 	 * @param Day   $endDate
 	 * @param int[] $locations
 	 * @param int[] $items
-	 * @param array $types
+	 * @param array $types // @phpstan-ignore missingType.iterableValue
 	 */
 	public function __construct( Day $startDate, Day $endDate, array $locations = [], array $items = [], array $types = [] ) {
 		// check, that it spans at least two days
 		if ( $startDate->getDate() == $endDate->getDate() ) {
 			throw new \InvalidArgumentException( 'Calendar must span at least two days' );
 		}
+
+		$startDate->setIgnoreRestrictions( $this->ignoreRestrictions );
+		$endDate->setIgnoreRestrictions( $this->ignoreRestrictions );
 
 		$this->startDate = $startDate;
 		$this->endDate   = $endDate;
@@ -82,7 +108,7 @@ class Calendar {
 	 *
 	 * Uses cache and expires at midnight on a daily basis.
 	 *
-	 * @return array
+	 * @return Week[]
 	 */
 	public function getWeeks(): array {
 		$startDate = strtotime( $this->startDate->getDate() ) + 1;
@@ -129,7 +155,9 @@ class Calendar {
 	 * Because we process the calendar by weeks, at least two days are needed to get a valid calendar.
 	 * The calendar does not consider the individual boundaries set by $startDate and $endDate but will always return a full week.
 	 *
-	 * @return array
+	 * TODO add proper type for returning availability slots
+	 *
+	 * @return stdClass[]
 	 * @throws \Exception
 	 */
 	public function getAvailabilitySlots(): array {
@@ -139,6 +167,7 @@ class Calendar {
 		foreach ( $this->getWeeks() as $week ) {
 			/** @var Day $day */
 			foreach ( $week->getDays() as $day ) {
+				$day->setIgnoreRestrictions( $this->ignoreRestrictions );
 				foreach ( $day->getGrid() as $slot ) {
 					$timeframe     = new Timeframe( $slot['timeframe'] );
 					$timeFrameType = get_post_meta( $slot['timeframe']->ID, 'type', true );
@@ -149,7 +178,7 @@ class Calendar {
 					}
 
 					// Skip timeframes that are not bookable today
-					if ( $timeframe->getFirstBookableDay() > $day->getDate() ) {
+					if ( ! $this->ignoreStartDayOffset && $timeframe->getFirstBookableDay() > $day->getDate() ) {
 						continue;
 					}
 
@@ -184,5 +213,13 @@ class Calendar {
 			}
 		}
 		return $slots;
+	}
+
+	public function setIgnoreStartDayOffset( bool $ignoreStartDayOffset ): void {
+		$this->ignoreStartDayOffset = $ignoreStartDayOffset;
+	}
+
+	public function setIgnoreRestrictions( bool $ignoreRestrictions ): void {
+		$this->ignoreRestrictions = $ignoreRestrictions;
 	}
 }

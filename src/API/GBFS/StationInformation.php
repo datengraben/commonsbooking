@@ -8,6 +8,7 @@ use CommonsBooking\Model\Location;
 use Exception;
 use stdClass;
 use WP_REST_Response;
+use WP_REST_Request;
 
 class StationInformation extends BaseRoute {
 
@@ -23,11 +24,11 @@ class StationInformation extends BaseRoute {
 	 *
 	 * @var string
 	 */
-	protected $schemaUrl = COMMONSBOOKING_PLUGIN_DIR . 'includes/gbfs-json-schema/station_information.json';
+	protected string $schemaUrl = COMMONSBOOKING_PLUGIN_DIR . 'includes/gbfs-json-schema/station_information.json';
 
 	/**
-	 * @param $item Location
-	 * @param $request
+	 * @param Location                              $item
+	 * @param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return WP_REST_Response
 	 * @throws \CommonsBooking\Geocoder\Exception\Exception
@@ -35,10 +36,10 @@ class StationInformation extends BaseRoute {
 	 */
 	public function prepare_item_for_response( $item, $request ): WP_REST_Response {
 		$preparedItem                   = new stdClass();
-		$preparedItem->station_id       = $item->ID . '';
+		$preparedItem->station_id       = strval( $item->ID );
 		$preparedItem->name             = [
 			(object) [
-				'text' => $item->post_title,
+				'text' => $this->decodeApiTitle( $item->post_title ),
 				'language' => get_bloginfo( 'language' ),
 			],
 		];
