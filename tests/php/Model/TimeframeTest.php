@@ -437,6 +437,8 @@ class TimeframeTest extends CustomPostTypeTest {
 	/**
 	 * Regression: an open-ended timeframe starting before a timeframe with end date was not detected as overlapping,
 	 * when called on the timeframe with end date.
+	 *
+	 * @group regression_timeframe_model
 	 */
 	public function testHasTimeframeDateOverlap_openEndedStartsBefore() {
 		$testItem     = $this->createItem( 'Test Item', 'publish' );
@@ -464,6 +466,8 @@ class TimeframeTest extends CustomPostTypeTest {
 
 	/**
 	 * Regression: time ranges with the same end time but different start times were not detected as overlapping.
+	 *
+	 * @group regression_timeframe_model
 	 */
 	public function testHasTimeframeTimeOverlap_sameEndTime() {
 		$testItem     = $this->createItem( 'Test Item', 'publish' );
@@ -505,6 +509,8 @@ class TimeframeTest extends CustomPostTypeTest {
 	 * Regression: a time range without end time that starts before a time range with end time was not detected
 	 * as overlapping, when called on the time range with end time.
 	 * A missing end time means the range lasts until the end of the day.
+	 *
+	 * @group regression_timeframe_model
 	 */
 	public function testHasTimeframeTimeOverlap_noEndTimeStartsBefore() {
 		$testItem     = $this->createItem( 'Test Item', 'publish' );
@@ -545,6 +551,8 @@ class TimeframeTest extends CustomPostTypeTest {
 	/**
 	 * Regression: the result of overlaps() depended on the order of the timeframes,
 	 * so saving A after B was rejected while saving B after A was accepted.
+	 *
+	 * @group regression_timeframe_model
 	 */
 	public function testOverlaps_isSymmetric() {
 		$testItem     = $this->createItem( 'Test Item', 'publish' );
