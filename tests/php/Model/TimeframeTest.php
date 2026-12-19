@@ -433,6 +433,164 @@ class TimeframeTest extends CustomPostTypeTest {
 		$this->expectException( OverlappingException::class );
 		$tf1->overlaps( $tf2 );
 	}
+
+	/**
+	 * Regression: an open-ended timeframe starting before a timeframe with end date was not detected as overlapping,
+	 * when called on the timeframe with end date.
+	 */
+	public function testHasTimeframeDateOverlap_openEndedStartsBefore() {
+		$testItem     = $this->createItem( 'Test Item', 'publish' );
+		$testLocation = $this->createLocation( 'Test Location', 'publish' );
+		$singleDay    = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+			)
+		);
+		$openEnded    = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				null,
+			)
+		);
+
+		$this->assertTrue( $singleDay->hasTimeframeDateOverlap( $openEnded ) );
+		$this->assertTrue( $openEnded->hasTimeframeDateOverlap( $singleDay ) );
+	}
+
+	/**
+	 * Regression: time ranges with the same end time but different start times were not detected as overlapping.
+	 */
+	public function testHasTimeframeTimeOverlap_sameEndTime() {
+		$testItem     = $this->createItem( 'Test Item', 'publish' );
+		$testLocation = $this->createLocation( 'Test Location', 'publish' );
+		$morning      = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'd',
+				0,
+				'08:00 AM',
+				'12:00 PM',
+			)
+		);
+		$lateMorning  = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'd',
+				0,
+				'10:00 AM',
+				'12:00 PM',
+			)
+		);
+
+		$this->assertTrue( $morning->hasTimeframeTimeOverlap( $lateMorning ) );
+		$this->assertTrue( $lateMorning->hasTimeframeTimeOverlap( $morning ) );
+	}
+
+	/**
+	 * Regression: a time range without end time that starts before a time range with end time was not detected
+	 * as overlapping, when called on the time range with end time.
+	 * A missing end time means the range lasts until the end of the day.
+	 */
+	public function testHasTimeframeTimeOverlap_noEndTimeStartsBefore() {
+		$testItem     = $this->createItem( 'Test Item', 'publish' );
+		$testLocation = $this->createLocation( 'Test Location', 'publish' );
+		$withEnd      = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'd',
+				0,
+				'10:00 AM',
+				'12:00 PM',
+			)
+		);
+		$withoutEnd   = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'd',
+				0,
+				'08:00 AM',
+				'',
+			)
+		);
+
+		$this->assertTrue( $withEnd->hasTimeframeTimeOverlap( $withoutEnd ) );
+		$this->assertTrue( $withoutEnd->hasTimeframeTimeOverlap( $withEnd ) );
+	}
+
+	/**
+	 * Regression: the result of overlaps() depended on the order of the timeframes,
+	 * so saving A after B was rejected while saving B after A was accepted.
+	 */
+	public function testOverlaps_isSymmetric() {
+		$testItem     = $this->createItem( 'Test Item', 'publish' );
+		$testLocation = $this->createLocation( 'Test Location', 'publish' );
+		$weeklyOpen   = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( self::CURRENT_DATE ),
+				null,
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'w',
+				0,
+				'08:00 AM',
+				'12:00 PM',
+			)
+		);
+		$dailyLater   = new Timeframe(
+			$this->createTimeframe(
+				$testLocation,
+				$testItem,
+				strtotime( '+1 day', strtotime( self::CURRENT_DATE ) ),
+				strtotime( '+2 days', strtotime( self::CURRENT_DATE ) ),
+				\CommonsBooking\Wordpress\CustomPostType\Timeframe::BOOKABLE_ID,
+				'off',
+				'd',
+				0,
+				'08:00 AM',
+				'12:00 PM',
+			)
+		);
+
+		$outcome = function ( Timeframe $a, Timeframe $b ): string {
+			try {
+				$a->overlaps( $b );
+				return 'no overlap';
+			} catch ( OverlappingException $e ) {
+				return $e->getMessage();
+			}
+		};
+
+		$this->assertSame( 'Daily repeated time periods are not allowed to overlap.', $outcome( $weeklyOpen, $dailyLater ) );
+		$this->assertSame( 'Daily repeated time periods are not allowed to overlap.', $outcome( $dailyLater, $weeklyOpen ) );
+	}
+
 	public function testIsValid() {
 
 		$newLoc      = $this->createLocation( 'New Location', 'publish' );
