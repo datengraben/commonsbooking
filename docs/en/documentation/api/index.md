@@ -5,5 +5,6 @@ The CommonsBooking plugin provides various interfaces for using the data or inte
 * [What is the CommonsAPI?](what-is-the-commonsapi)
 * [Using the CommonsBooking API](commonsbooking-api)
 * [GBFS](gbfs)
+* [Abilities / MCP (AI assistants)](mcp)
 
 Additionally, you can also use the [standard WordPress REST API](https://developer.wordpress.org/rest-api) with some technical understanding.

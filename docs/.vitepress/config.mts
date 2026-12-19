@@ -374,7 +374,8 @@ export function sidebarDocs_en(): DefaultTheme.SidebarItem[] {
           items: [
               { text: 'What is the CommonsAPI?', link: 'what-is-the-commonsapi' },
               { text: 'Using the CommonsBooking API', link: 'commonsbooking-api' },
-              { text: 'GBFS', link: 'gbfs' }
+              { text: 'GBFS', link: 'gbfs' },
+              { text: 'Abilities / MCP', link: 'mcp' }
           ]
       },
     {
