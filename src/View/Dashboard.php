@@ -65,7 +65,11 @@ class Dashboard extends View {
 	 * @throws \Exception
 	 */
 	public static function renderEndingBookings() {
-		$endingBookings = \CommonsBooking\Repository\Booking::getEndingBookingsByDate( time() );
+		// Only confirmed bookings; unconfirmed ones are abandoned drafts that get deleted after 10 minutes
+		$endingBookings = \CommonsBooking\Repository\Booking::getEndingBookingsByDate(
+			time(),
+			array( 'post_status' => array( 'confirmed' ) )
+		);
 
 		// filter bookings to show only allowed bookings for current user role
 		if ( $endingBookings ) {
