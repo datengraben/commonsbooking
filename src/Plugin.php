@@ -829,6 +829,9 @@ class Plugin {
 		// hook into WordPress personal data eraser
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'registerUserDataErasers' ) );
 
+		// add CommonsBooking section to Tools -> Site Health -> Info
+		\CommonsBooking\Wordpress\SiteHealth::init();
+
 		// iCal rewrite
 		iCalendar::initRewrite();
 	}
