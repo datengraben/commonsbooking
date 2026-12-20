@@ -26,7 +26,7 @@ class CalendarBench {
 	}
 
 	public function setUpRenderTable( array $params ): void {
-		BenchFixture::prepare( $params, fn() => $this->benchRenderTable( $params ) );
+		BenchFixture::prepare( $params, [ $this, 'benchRenderTable' ] );
 	}
 
 	/**
@@ -45,6 +45,6 @@ class CalendarBench {
 	}
 
 	public function setUpItemCalendar( array $params ): void {
-		BenchFixture::prepare( $params, fn() => $this->benchItemCalendar( $params ) );
+		BenchFixture::prepare( $params, [ $this, 'benchItemCalendar' ] );
 	}
 }

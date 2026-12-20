@@ -59,6 +59,8 @@ final class BenchFixture {
 
 	private static ?array $fixture = null;
 
+	private static ?string $warmVariant = null;
+
 	/**
 	 * Parameter sets for @ParamProviders: one variant per cache mode, the size is recorded as parameter.
 	 */
@@ -86,26 +88,36 @@ final class BenchFixture {
 	/**
 	 * Call from @BeforeMethods. Builds the fixture if needed and puts the cache into the requested mode.
 	 *
-	 * @param array         $params phpbench parameter set
-	 * @param callable|null $warm   runs the subject once, used to populate the cache in "warm" mode
+	 * @param array    $params  phpbench parameter set
+	 * @param callable $subject the measured method as [ $this, 'benchName' ], called once to fill the cache in "warm" mode
 	 */
-	public static function prepare( array $params, ?callable $warm = null ): void {
+	public static function prepare( array $params, callable $subject ): void {
 		$mode = $params['cache'] ?? 'disabled';
 		if ( ! in_array( $mode, self::CACHE_MODES, true ) ) {
 			throw new \InvalidArgumentException( "Unknown cache mode $mode" );
 		}
-
 		self::ensure();
 
-		// drop persistent cache entries of the previous variant
-		self::$cacheMode = 'cold';
-		Plugin::clearCache();
+		// warm: the cache filled before the previous iteration of the same variant is still complete
+		$variant = ( is_array( $subject ) ? get_class( $subject[0] ) . '::' . $subject[1] : '' ) . wp_json_encode( $params );
+		if ( $mode === 'warm' && self::$warmVariant === $variant ) {
+			wp_cache_flush();
 
+			return;
+		}
+		self::$warmVariant = null;
+
+		// cold and warm start empty; disabled neither reads nor writes the cache
+		if ( $mode !== 'disabled' ) {
+			self::$cacheMode = 'cold';
+			Plugin::clearCache();
+		}
 		self::$cacheMode = $mode;
 		wp_cache_flush();
 
-		if ( $mode === 'warm' && $warm ) {
-			$warm();
+		if ( $mode === 'warm' ) {
+			$subject( $params );
+			self::$warmVariant = $variant;
 			wp_cache_flush();
 		}
 	}

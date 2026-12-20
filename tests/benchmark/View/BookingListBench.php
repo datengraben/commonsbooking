@@ -24,6 +24,6 @@ class BookingListBench {
 	}
 
 	public function setUpBookingList( array $params ): void {
-		BenchFixture::prepare( $params, fn() => $this->benchBookingList( $params ) );
+		BenchFixture::prepare( $params, [ $this, 'benchBookingList' ] );
 	}
 }

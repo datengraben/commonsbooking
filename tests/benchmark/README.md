@@ -47,7 +47,7 @@ Every subject runs in three variants (phpbench parameter `cache`):
 |---|---|
 | `disabled` | plugin cache off, everything is computed |
 | `cold` | plugin cache on but empty: the first request after a full cache clear (upper bound; a booking only clears part of the cache) |
-| `warm` | plugin cache on and filled by one call of the same subject |
+| `warm` | plugin cache on and filled by one call of the same subject (once per variant) |
 
 Before each measured call, the WordPress runtime object cache is flushed, so every measurement behaves like a fresh request.
 The plugin cache uses a filesystem adapter in `build/benchmark/cache`.
@@ -111,7 +111,7 @@ class ItemListBench {
 	}
 
 	public function setUpItemList( array $params ): void {
-		BenchFixture::prepare( $params, fn() => $this->benchItemList( $params ) );
+		BenchFixture::prepare( $params, [ $this, 'benchItemList' ] );
 	}
 }
 ```
@@ -122,8 +122,10 @@ class ItemListBench {
 
 - The suite uses phpbench's `local` executor: all subjects share one PHP process and one fixture, which is what makes it fast.
   The local executor records time only, no memory.
-- The WordPress test library deletes all posts when it boots, so the fixture is rebuilt on every `composer bench` run
-  (`small` takes seconds; `large` takes several minutes).
+- The WordPress test library deletes all posts when it boots, so the fixture is rebuilt on every `composer bench` run.
+  Full run with 5 iterations, measured in a 4-core CI-like container: `small` 25 s, `medium` 1.5 min, `large` about 15 min
+  (4 of them building the fixture, `[cb_items_table]` alone takes 15 s uncached).
+  Use `--filter` and `--iterations` for quick checks.
 - Timings from different machines are not comparable; the analysis keeps them apart.
 
 ## Next steps (target version)
