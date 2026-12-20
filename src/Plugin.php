@@ -772,6 +772,9 @@ class Plugin {
 		// Add menu pages
 		add_action( 'admin_menu', array( self::class, 'addMenuPages' ) );
 
+		// Add widget to WordPress admin dashboard
+		add_action( 'wp_dashboard_setup', array( Dashboard::class, 'registerDashboardWidget' ) );
+
 		// Filter body classes of admin pages
 		add_filter( 'admin_body_class', array( self::class, 'filterAdminBodyClass' ), 10, 1 );
 

@@ -14,6 +14,40 @@ class Dashboard extends View {
 	}
 
 	/**
+	 * Registers the widget on the WordPress admin dashboard.
+	 * Hooked to wp_dashboard_setup.
+	 *
+	 * @return void
+	 */
+	public static function registerDashboardWidget() {
+		if ( ! current_user_can( 'manage_' . COMMONSBOOKING_PLUGIN_SLUG ) ) {
+			return;
+		}
+
+		wp_add_dashboard_widget(
+			'commonsbooking_today',
+			esc_html__( 'CommonsBooking: Today', 'commonsbooking' ),
+			array( self::class, 'renderDashboardWidget' )
+		);
+	}
+
+	/**
+	 * Renders today's pickups and returns inside the WordPress dashboard widget.
+	 *
+	 * @return void
+	 * @throws \Exception
+	 */
+	public static function renderDashboardWidget() {
+		echo '<h3>' . esc_html__( "Today's pickups", 'commonsbooking' ) . '</h3>';
+		$pickups = self::renderBeginningBookings();
+		echo $pickups ? commonsbooking_sanitizeHTML( $pickups ) : '<p>' . esc_html__( 'No pickups today', 'commonsbooking' ) . '</p>';
+
+		echo '<h3>' . esc_html__( "Today's returns", 'commonsbooking' ) . '</h3>';
+		$returns = self::renderEndingBookings();
+		echo $returns ? commonsbooking_sanitizeHTML( $returns ) : '<p>' . esc_html__( 'No returns today', 'commonsbooking' ) . '</p>';
+	}
+
+	/**
 	 * Renders list of bookings, which are starting today.
 	 *
 	 * @return string|false
