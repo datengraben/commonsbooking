@@ -38,7 +38,9 @@ trait Cache {
 	 * @return mixed
 	 */
 	public static function getCacheItem( $custom_id = null ) {
-		if ( WP_DEBUG ) {
+		// Same default as before (WP_DEBUG), but overridable via the commonsbooking_disableCache filter,
+		// so that benchmarks and tests can measure the cached code path.
+		if ( self::isDisabled() ) {
 			return false;
 		}
 

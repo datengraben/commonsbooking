@@ -1,7 +1,18 @@
 {
-  "$schema":"./vendor/phpbench/phpbench/phpbench.schema.json",
+  "$schema": "./vendor/phpbench/phpbench/phpbench.schema.json",
   "runner.bootstrap": "tests/benchmark/bootstrap.php",
+  "runner.path": "tests/benchmark",
+  "runner.file_pattern": "*Bench.php",
+  "runner.executor": "local",
+  "runner.iterations": 5,
+  "runner.revs": 1,
+  "runner.time_unit": "milliseconds",
+  "storage.xml_storage_path": "build/benchmark/phpbench-storage",
   "report.generators": {
+    "cb": {
+      "generator": "expression",
+      "cols": ["benchmark", "subject", "set", "revs", "its", "mode", "rstdev"]
+    },
     "all": {
       "generator": "composite",
       "reports": ["aggregate"]

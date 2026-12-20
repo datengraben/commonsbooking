@@ -17,3 +17,9 @@ You can also configure your local git so it always ignores the revs in that file
 ```bash
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
+
+### Benchmarks
+
+`composer bench` runs the phpbench suite (plugin cache disabled / cold / warm), stores the results in
+`build/benchmark/results.jsonl` and prints an analysis; `composer bench:http` measures pages of a running site.
+See [tests/benchmark/README.md](tests/benchmark/README.md).
