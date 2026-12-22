@@ -10,6 +10,6 @@ class BaseTestCase extends TestCase {
 	protected function setUp(): void {
 
 		// Default case: Tests should work offline
-		GeoHelperTest::setUpGeoHelperMock( $this );
+		GeoHelperTest::setUpGeoHelperMock();
 	}
 }

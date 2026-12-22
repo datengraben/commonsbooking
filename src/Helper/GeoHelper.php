@@ -2,44 +2,56 @@
 
 namespace CommonsBooking\Helper;
 
-use CommonsBooking\Geocoder\Location;
+use CommonsBooking\Model\GeoCoordinates;
 
 /**
- * Wrapper for calling the geoCoder service.
- * Defaults to implementation of {@see NominatimGeoCodeService}.
+ * Geocodes addresses via the public Nominatim service (https://nominatim.org).
+ * We only need the coordinates of the resolved addresses.
  */
 class GeoHelper {
 
 	/**
-	 * @var GeoCodeService Singleton instance
-	 */
-	private static GeoCodeService $geoCodeService;
-
-	/**
-	 * @see NominatimGeoCodeService::getAddressData() for default values and more information
-	 * @param string $addressString
+	 * Resolves an address string to geo coordinates.
+	 * Returns null if the address could not be geocoded.
 	 *
-	 * @return Location|null
+	 * @param string $addressString Address to geocode, e.g. 'Karl-Marx-Straße 1, 12043 Berlin'
+	 *
+	 * @return GeoCoordinates|null
 	 */
-	public static function getAddressData( $addressString ): ?Location {
-		if ( ! isset( self::$geoCodeService ) ) {
-			self::resetGeoCoder();
+	public static function getCoordinates( $addressString ): ?GeoCoordinates {
+
+		$response = wp_remote_get(
+			'https://nominatim.openstreetmap.org/search?' . http_build_query(
+				[
+					'format' => 'jsonv2',
+					'q'      => $addressString,
+					'limit'  => 1,
+				],
+				'',
+				'&',
+				PHP_QUERY_RFC3986
+			),
+			[
+				'headers' => [
+					'User-Agent' => 'CommonsBooking v.' . COMMONSBOOKING_VERSION . ' Contact: mail@commonsbooking.org',
+					'Referer'    => get_site_url(),
+					'Accept'     => 'application/json',
+				],
+			]
+		);
+
+		if ( is_wp_error( $response ) ) {
+			error_log( $response->get_error_message() );
+
+			return null;
 		}
-		return self::$geoCodeService->getAddressData( $addressString );
-	}
 
-	/**
-	 * Configure the service implementation in use
-	 *
-	 * @param GeoCodeService $instance
-	 *
-	 * @return void
-	 */
-	public static function setGeoCodeServiceInstance( GeoCodeService $instance ): void {
-		self::$geoCodeService = $instance;
-	}
+		$results = json_decode( wp_remote_retrieve_body( $response ), true );
 
-	public static function resetGeoCoder(): void {
-		self::setGeoCodeServiceInstance( new NominatimGeoCodeService() );
+		if ( ! is_array( $results ) || ! isset( $results[0]['lat'], $results[0]['lon'] ) ) {
+			return null;
+		}
+
+		return new GeoCoordinates( (float) $results[0]['lat'], (float) $results[0]['lon'] );
 	}
 }

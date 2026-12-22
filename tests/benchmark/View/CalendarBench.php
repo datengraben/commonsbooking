@@ -2,12 +2,9 @@
 
 namespace CommonsBooking\Tests\Benchmark\View;
 
-use CommonsBooking\Geocoder\Location as GeocoderLocation;
-use CommonsBooking\Helper\GeoCodeService;
 use CommonsBooking\Helper\Helper;
 use CommonsBooking\View\Calendar;
 use CommonsBooking\Tests\CPTCreationTrait;
-use CommonsBooking\Helper\GeoHelper;
 use CommonsBooking\Tests\Helper\GeoHelperTest;
 
 /**
@@ -40,13 +37,8 @@ class CalendarBench {
 
 	public function setUp(): void {
 		error_reporting( E_ALL & ~E_DEPRECATED ); // do not warn about deprecations, deprecations make benchmarks fails
-		// prevent calling geocoder on startup
-		$sut = new class() implements GeoCodeService {
-			public function getAddressData( string $addressString ): ?GeocoderLocation {
-				return GeoHelperTest::mockedLocation();
-			}
-		};
-		GeoHelper::setGeoCodeServiceInstance( $sut );
+		// prevent calling the geocoding service on startup
+		GeoHelperTest::setUpGeoHelperMock();
 
 		// make sure that caching is disabled
 		add_filter(

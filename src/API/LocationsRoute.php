@@ -6,8 +6,6 @@ namespace CommonsBooking\API;
 use CommonsBooking\Helper\GeoHelper;
 use CommonsBooking\Model\Location;
 use Exception;
-use CommonsBooking\Geocoder\Geocoder;
-use CommonsBooking\Geocoder\Provider\Provider;
 use stdClass;
 use WP_Error;
 use WP_REST_Request;
@@ -95,7 +93,7 @@ class LocationsRoute extends BaseRoute {
 	 * @param $request
 	 *
 	 * @return WP_REST_Response
-	 * @throws \CommonsBooking\Geocoder\Exception\Exception
+	 * @throws Exception If the address could not be geocoded.
 	 */
 	public function prepare_item_for_response( $item, $request ): WP_REST_Response {
 		$preparedItem             = new stdClass();
@@ -121,22 +119,25 @@ class LocationsRoute extends BaseRoute {
 				floatval( $latitude ),
 			];
 		} elseif ( $item->formattedAddressOneLine() ) {
-			$address = GeoHelper::getAddressData( $item->formattedAddressOneLine() );
-			if ( $address !== null ) {
+			$coordinates = GeoHelper::getCoordinates( $item->formattedAddressOneLine() );
+			if ( $coordinates !== null ) {
 				$preparedItem->geometry              = new stdClass();
 				$preparedItem->geometry->type        = 'Point';
-				$preparedItem->geometry->coordinates = $address->getCoordinates()->toArray();
+				$preparedItem->geometry->coordinates = [
+					$coordinates->getLongitude(),
+					$coordinates->getLatitude(),
+				];
 
 				// Save data to items
 				update_post_meta(
 					$item->ID,
 					'geo_latitude',
-					$preparedItem->geometry->coordinates[1]
+					$coordinates->getLatitude()
 				);
 				update_post_meta(
 					$item->ID,
 					'geo_longitude',
-					$preparedItem->geometry->coordinates[0]
+					$coordinates->getLongitude()
 				);
 			} else {
 				throw new Exception( 'Location address missing. (ID: ' . $item->ID . ')' );
