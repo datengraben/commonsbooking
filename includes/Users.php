@@ -346,7 +346,7 @@ function commonsbooking_isUserAllowedToSee( $post, WP_User $user ): bool {
  * @return bool
  */
 function commonsbooking_isUIDHashComboCorrect( $user_id, $user_hash ): bool {
-	if ( wp_hash( $user_id ) == $user_hash ) {
+	if ( hash_equals( wp_hash( (string) $user_id ), (string) $user_hash ) ) {
 		return true;
 	} else {
 		return false;
