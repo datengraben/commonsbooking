@@ -13,6 +13,14 @@ class iCalendarTest extends CBTest {
 	private Booking $bookingModel;
 	private static string $eventTitle       = 'My Test Event';
 	private static string $eventDescription = 'My Test Event Description';
+	public function testUIDHashComboCorrectUsesStrictComparison() {
+		$user_id = 123;
+
+		$this->assertTrue( commonsbooking_isUIDHashComboCorrect( $user_id, wp_hash( (string) $user_id ) ) );
+		$this->assertFalse( commonsbooking_isUIDHashComboCorrect( $user_id, 'invalid' ) );
+		$this->assertFalse( commonsbooking_isUIDHashComboCorrect( $user_id, true ) );
+	}
+
 	public function testGetCalendarData() {
 		$this->calendar->addBookingEvent(
 			$this->bookingModel,
