@@ -235,7 +235,7 @@ class Booking extends View {
 				}
 
 				// If search term was submitted, filter for it.
-				if ( ! $search || count( preg_grep( '/.*' . $search . '.*/i', $rowData ) ) > 0 ) {
+				if ( ! $search || count( preg_grep( '/.*' . preg_quote( $search, '/' ) . '.*/i', $rowData ) ) > 0 ) {
 					$rowData['actions'] = $actions;
 
 					/**
