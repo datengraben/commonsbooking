@@ -6,7 +6,6 @@ use CommonsBooking\Helper\GeoCodeService;
 use CommonsBooking\Helper\GeoHelper;
 use CommonsBooking\Tests\BaseTestCase;
 use CommonsBooking\Geocoder\Location;
-use CommonsBooking\Geocoder\Model\AddressBuilder;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,15 +19,18 @@ class GeoHelperTest extends BaseTestCase {
 	 * @return Location|null
 	 */
 	public static function mockedLocation(): ?Location {
-		$location = new AddressBuilder( 'Mock' );
-		$location->setStreetName( 'Karl-Marx-Straße' )
-				->setStreetNumber( '1' )
-				->setPostalCode( '12043' )
-				->setLocality( 'Berlin' )
-				->setCountry( 'Germany' )
-				->setCoordinates( 52.4863573, 13.4247667 );
-
-		return $location->build();
+		return new Location(
+			[
+				'providedBy'   => 'Mock',
+				'streetName'   => 'Karl-Marx-Straße',
+				'streetNumber' => '1',
+				'postalCode'   => '12043',
+				'locality'     => 'Berlin',
+				'country'      => 'Germany',
+				'latitude'     => 52.4863573,
+				'longitude'    => 13.4247667,
+			]
+		);
 	}
 
 	/**

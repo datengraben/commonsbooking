@@ -30,7 +30,6 @@ class StationInformation extends BaseRoute {
 	 * @param $request
 	 *
 	 * @return WP_REST_Response
-	 * @throws \CommonsBooking\Geocoder\Exception\Exception
 	 * @throws Exception
 	 */
 	public function prepare_item_for_response( $item, $request ): WP_REST_Response {
@@ -69,19 +68,19 @@ class StationInformation extends BaseRoute {
 		} elseif ( $item->formattedAddressOneLine() ) {
 			$address = GeoHelper::getAddressData( $item->formattedAddressOneLine() );
 			if ( $address !== null ) {
-				$preparedItem->lat = $preparedItem->geometry->coordinates[1];
-				$preparedItem->lon = $preparedItem->geometry->coordinates[0];
+				$preparedItem->lat = $address->getCoordinates()->getLatitude();
+				$preparedItem->lon = $address->getCoordinates()->getLongitude();
 
 				// Save data to items
 				update_post_meta(
 					$item->ID,
 					'geo_latitude',
-					$preparedItem->geometry->coordinates[1]
+					$preparedItem->lat
 				);
 				update_post_meta(
 					$item->ID,
 					'geo_longitude',
-					$preparedItem->geometry->coordinates[0]
+					$preparedItem->lon
 				);
 			} else {
 				throw new Exception( 'Location address missing. (ID: ' . $item->ID . ')' );
