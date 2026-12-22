@@ -7,7 +7,6 @@ use CommonsBooking\CB\CB;
 use CommonsBooking\Helper\GeoHelper;
 use CommonsBooking\Helper\Helper;
 use CommonsBooking\Repository\Timeframe;
-use CommonsBooking\Geocoder\Exception\Exception;
 
 /**
  * This is the logical wrapper for the location custom post type.
@@ -203,7 +202,7 @@ class Location extends BookablePost {
 		$addressString = $street . ', ' . $postCode . ' ' . $city . ', ' . $country;
 		try {
 			$addressData = GeoHelper::getAddressData( $addressString );
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			$addressData = null;
 		}
 
