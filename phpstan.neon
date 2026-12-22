@@ -13,6 +13,7 @@ parameters:
     - commonsbooking.php
     - src/
     - includes/
+    - tests/php/Architecture/
   level: 5
   ignoreErrors:
     - '#Constant (COMMONSBOOKING.*|WP_DEBUG_LOG) not found.#'
@@ -26,3 +27,9 @@ parameters:
 #    uncheckedExceptionClasses:
 #      - 'CacheException'
 #      - 'Psr\Cache\CacheException'
+
+services:
+  -
+    class: CommonsBooking\Tests\Architecture\ArchitectureTest
+    tags:
+      - phpat.test
