@@ -69,19 +69,20 @@ class StationInformation extends BaseRoute {
 		} elseif ( $item->formattedAddressOneLine() ) {
 			$address = GeoHelper::getAddressData( $item->formattedAddressOneLine() );
 			if ( $address !== null ) {
-				$preparedItem->lat = $preparedItem->geometry->coordinates[1];
-				$preparedItem->lon = $preparedItem->geometry->coordinates[0];
+				$coordinates       = $address->getCoordinates()->toArray();
+				$preparedItem->lat = $coordinates[1];
+				$preparedItem->lon = $coordinates[0];
 
 				// Save data to items
 				update_post_meta(
 					$item->ID,
 					'geo_latitude',
-					$preparedItem->geometry->coordinates[1]
+					$coordinates[1]
 				);
 				update_post_meta(
 					$item->ID,
 					'geo_longitude',
-					$preparedItem->geometry->coordinates[0]
+					$coordinates[0]
 				);
 			} else {
 				throw new Exception( 'Location address missing. (ID: ' . $item->ID . ')' );
