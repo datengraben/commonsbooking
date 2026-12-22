@@ -34,6 +34,19 @@ final class BookingTest extends CustomPostTypeTest {
 		$this->assertTrue( $bookings['total'] == 1 );
 	}
 
+	public function testGetBookingListData_withRegexCharactersInSearch() {
+		wp_set_current_user( self::USER_ID );
+		$post = $_POST;
+		$_POST['search'] = '[';
+
+		try {
+			$bookings = Booking::getBookingListData();
+			$this->assertEquals( 0, $bookings['total'] );
+		} finally {
+			$_POST = $post;
+		}
+	}
+
 	public function testGetBookingListData_withNullFilter() {
 		wp_set_current_user( self::USER_ID );
 
