@@ -7,6 +7,7 @@
  *
  * Model: Timeframe
  */
+use CommonsBooking\Repository\Timeframe as TimeframeRepository;
 global $templateData;
 $button_label = \CommonsBooking\Settings\Settings::getOption( COMMONSBOOKING_PLUGIN_SLUG . '_options_templates', 'label-booking-button' );
 
@@ -17,7 +18,7 @@ $item = $templateData['item'];
 
 $permalink = add_query_arg( 'cb-location', $location->ID, get_the_permalink( $item->ID ) ); // booking link set to item detail page with location ID
 
-$timeframes = $location->getBookableTimeframesByItem( $item->ID, true );
+$timeframes = TimeframeRepository::getBookableTimeframesByItem( $location, $item->ID, true );
 ?>
 
 <?php echo commonsbooking_sanitizeHTML( $location->thumbnail( 'cb_listing_small' ) ); // div.thumbnail is printed by function ?>

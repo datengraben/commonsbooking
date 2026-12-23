@@ -4,6 +4,7 @@
 namespace CommonsBooking\View;
 
 use CommonsBooking\Model\Timeframe;
+use CommonsBooking\Repository\Timeframe as TimeframeRepository;
 use CommonsBooking\Settings\Settings;
 use CommonsBooking\ScssPhp\ScssPhp\Compiler;
 use CommonsBooking\ScssPhp\ScssPhp\ValueConverter;
@@ -58,7 +59,7 @@ abstract class View {
 	 */
 	public static function getShortcodeData( $cpt, string $type ): array {
 		$cptData    = [];
-		$timeframes = $cpt->getBookableTimeframes( true );
+		$timeframes = TimeframeRepository::getBookableTimeframes( $cpt, true );
 
 		// sort by start date, to get latest possible booking date by first timeframe
 		usort(
