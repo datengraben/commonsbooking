@@ -5,8 +5,6 @@ namespace CommonsBooking\Model;
 
 use CommonsBooking\CB\CB;
 use CommonsBooking\Helper\GeoHelper;
-use CommonsBooking\Helper\Helper;
-use CommonsBooking\Repository\Timeframe;
 use CommonsBooking\Geocoder\Exception\Exception;
 
 /**
@@ -17,28 +15,6 @@ use CommonsBooking\Geocoder\Exception\Exception;
  * Additionally, all the public functions in this class can be called using Template Tags.
  */
 class Location extends BookablePost {
-	/**
-	 * getBookableTimeframesByItem
-	 *
-	 * returns bookable timeframes for a given itemID
-	 *
-	 * @param mixed $itemId
-	 * @param bool  $asModel
-	 *
-	 * @return array
-	 * @throws \Exception
-	 */
-	public function getBookableTimeframesByItem( $itemId, bool $asModel = false ): array {
-		// get bookable timeframes that has min timestamp = now
-		return Timeframe::getBookableForCurrentUser(
-			[ $this->ID ],
-			[ $itemId ],
-			null,
-			$asModel,
-			Helper::getLastFullHourTimestamp()
-		);
-	}
-
 	/**
 	 *
 	 * Returns the location address including location name in multiple lanes with <br> line breaks

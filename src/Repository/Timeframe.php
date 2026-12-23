@@ -5,7 +5,10 @@ namespace CommonsBooking\Repository;
 
 use CommonsBooking\Helper\Helper;
 use CommonsBooking\Helper\Wordpress;
+use CommonsBooking\Model\BookablePost;
 use CommonsBooking\Model\Day;
+use CommonsBooking\Model\Item;
+use CommonsBooking\Model\Location;
 use CommonsBooking\Plugin;
 use Exception;
 
@@ -82,6 +85,102 @@ class Timeframe extends PostRepository {
 		$bookableTimeframes = self::filterTimeframesForCurrentUser( $bookableTimeframes );
 
 		return $bookableTimeframes;
+	}
+
+	/**
+	 * Returns bookable timeframes for a bookable post.
+	 *
+	 * @param BookablePost $post     The location or item model.
+	 * @param bool         $asModel  Whether to return timeframes as models.
+	 * @param array        $locations Location IDs to filter by when called for an item.
+	 * @param array        $items     Item IDs to filter by when called for a location.
+	 * @param string|null  $date      Date string to filter by.
+	 *
+	 * @return array
+	 * @throws Exception
+	 */
+	public static function getBookableTimeframes(
+		BookablePost $post,
+		bool $asModel = true,
+		array $locations = [],
+		array $items = [],
+		?string $date = null
+	): array {
+		$postDate = $post->getDate();
+
+		if ( get_class( $post ) === Location::class ) {
+			return self::getBookableForCurrentUser(
+				[ $post->ID ],
+				$items,
+				! empty( $postDate ) ? $postDate : $date,
+				$asModel,
+				Helper::getLastFullHourTimestamp()
+			);
+		}
+
+		if ( get_class( $post ) === Item::class ) {
+			return self::getBookableForCurrentUser(
+				$locations,
+				[ $post->ID ],
+				! empty( $postDate ) ? $postDate : $date,
+				$asModel,
+				Helper::getLastFullHourTimestamp()
+			);
+		}
+
+		return [];
+	}
+
+	/**
+	 * Checks whether a bookable post has any bookable timeframes.
+	 *
+	 * @param BookablePost $post The location or item model.
+	 *
+	 * @return bool
+	 * @throws Exception
+	 */
+	public static function isBookablePost( BookablePost $post ): bool {
+		return count( self::getBookableTimeframes( $post ) ) > 0;
+	}
+
+	/**
+	 * Returns bookable timeframes for an item at a specific location.
+	 *
+	 * @param Item $item        The item model.
+	 * @param int  $locationId  The location ID.
+	 * @param bool $asModel     Whether to return timeframes as models.
+	 *
+	 * @return array
+	 * @throws Exception
+	 */
+	public static function getBookableTimeframesByLocation( Item $item, int $locationId, bool $asModel = false ): array {
+		return self::getBookableForCurrentUser(
+			[ $locationId ],
+			[ $item->ID ],
+			null,
+			$asModel,
+			Helper::getLastFullHourTimestamp()
+		);
+	}
+
+	/**
+	 * Returns bookable timeframes for a location at a specific item.
+	 *
+	 * @param Location $location The location model.
+	 * @param int      $itemId   The item ID.
+	 * @param bool     $asModel  Whether to return timeframes as models.
+	 *
+	 * @return array
+	 * @throws Exception
+	 */
+	public static function getBookableTimeframesByItem( Location $location, int $itemId, bool $asModel = false ): array {
+		return self::getBookableForCurrentUser(
+			[ $location->ID ],
+			[ $itemId ],
+			null,
+			$asModel,
+			Helper::getLastFullHourTimestamp()
+		);
 	}
 
 	/**

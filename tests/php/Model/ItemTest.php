@@ -13,17 +13,6 @@ class ItemTest extends CustomPostTypeTest {
 	private Timeframe $timeframeModel;
 
 
-	/**
-	 * Test not working - maybe bug in function?
-	 * @return void
-	 */
-	/*
-	public function testGetBookableTimeframesByLocation() {
-		$timeframeArray[] = $this->timeframeModel;
-		$this->assertEquals($timeframeArray, $this->itemModel->getBookableTimeframesByItem($this->locationId)); //Not working
-	}
-	*/
-
 	public function testGetAdmins() {
 		// Case: No admins
 		// $this->assertEquals([], $this->itemModel->getAdmins()); - Currently this function includes the post author

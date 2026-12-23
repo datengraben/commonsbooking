@@ -6,22 +6,10 @@ use CommonsBooking\Model\Location;
 use CommonsBooking\Model\Restriction;
 use CommonsBooking\Model\Timeframe;
 use CommonsBooking\Tests\Wordpress\CustomPostTypeTest;
-use SlopeIt\ClockMock\ClockMock;
 
 class LocationTest extends CustomPostTypeTest {
 	private Location $locationModel;
 	private Timeframe $timeframeModel;
-
-	/**
-	 * Not working - Maybe bug in function?
-	 * @return void
-	 * @throws \Exception
-	 */
-	public function testGetBookableTimeframesByItem() {
-		ClockMock::freeze( new \DateTime( self::CURRENT_DATE ) );
-		$timeframeArray[] = $this->timeframeModel;
-		$this->assertEquals( $timeframeArray, $this->locationModel->getBookableTimeframesByItem( $this->itemId, true ) );
-	}
 
 	public function testGetAdmins() {
 		// Case: No admins

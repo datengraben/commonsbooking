@@ -3,8 +3,6 @@
 
 namespace CommonsBooking\Model;
 
-use CommonsBooking\Helper\Helper;
-use CommonsBooking\Repository\Timeframe;
 use Exception;
 
 /**
@@ -15,26 +13,6 @@ use Exception;
  * Additionally, all the public functions in this class can be called using Template Tags.
  */
 class Item extends BookablePost {
-	/**
-	 * Returns all bookable timeframes for a specific location.
-	 *
-	 * @param $locationId
-	 *
-	 * @param bool $asModel
-	 *
-	 * @return array
-	 * @throws Exception
-	 */
-	public function getBookableTimeframesByLocation( $locationId, bool $asModel = false ): array {
-		return Timeframe::getBookableForCurrentUser(
-			[ $locationId ],
-			[ $this->ID ],
-			null,
-			$asModel,
-			Helper::getLastFullHourTimestamp()
-		);
-	}
-
 	/**
 	 * Will get all the admins for this item.
 	 * The admins can be configured in the backend.

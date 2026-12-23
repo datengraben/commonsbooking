@@ -5,6 +5,7 @@ namespace CommonsBooking\Repository;
 
 use CommonsBooking\Helper\Wordpress;
 use CommonsBooking\Plugin;
+use CommonsBooking\Repository\Timeframe as TimeframeRepository;
 use CommonsBooking\Wordpress\CustomPostType\Timeframe;
 use Exception;
 use CommonsBooking\Psr\Cache\CacheException;
@@ -252,7 +253,7 @@ abstract class BookablePost extends PostRepository {
 					$post  = new $class( $post );
 
 					// If items shall be bookable, we need to check...
-					if ( $bookable && ! $post->isBookable() ) {
+					if ( $bookable && ! TimeframeRepository::isBookablePost( $post ) ) {
 						unset( $posts[ $key ] );
 					}
 				}
@@ -294,13 +295,13 @@ abstract class BookablePost extends PostRepository {
 			foreach ( $posts as $key => &$relatedPost ) {
 				if ( $relatedType == 'item' ) {
 					$relatedPost = new \CommonsBooking\Model\Item( $relatedPost );
-					if ( $bookable && ! $relatedPost->getBookableTimeframesByLocation( $postId ) ) {
+					if ( $bookable && ! TimeframeRepository::getBookableTimeframesByLocation( $relatedPost, $postId ) ) {
 						unset( $posts[ $key ] );
 					}
 				}
 				if ( $relatedType == 'location' ) {
 					$relatedPost = new \CommonsBooking\Model\Location( $relatedPost );
-					if ( $bookable && ! $relatedPost->getBookableTimeframesByItem( $postId ) ) {
+					if ( $bookable && ! TimeframeRepository::getBookableTimeframesByItem( $relatedPost, $postId ) ) {
 						unset( $posts[ $key ] );
 					}
 				}
